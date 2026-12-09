@@ -169,6 +169,7 @@ allprojects {
       'AnimatedSplashPackage()',
       'EpisodeCheckPackage()',
       'TvCursorPackage()',
+      'VoiceSearchPackage()',
     ];
 
     for (const pkg of packagesToAdd) {
@@ -372,6 +373,11 @@ tasks.configureEach { task ->
     if (!manifest.queries[0]) manifest.queries[0] = {};
     const queries = manifest.queries[0];
     if (!queries.intent) queries.intent = [];
+    // Package visibility (targetSdk 30+) for the voice search recognizer.
+    const speechAction = 'android.speech.action.RECOGNIZE_SPEECH';
+    if (!queries.intent.some(item => item.action?.some(a => a.$?.['android:name'] === speechAction))) {
+      queries.intent.push({action: [{$: {'android:name': speechAction}}]});
+    }
     for (const [scheme, mime] of [['https', 'video/*'], ['http', 'video/*'], ['content', 'video/*'], ['https', 'application/octet-stream'], ['http', 'application/octet-stream'], ['magnet', null]]) {
       if (!queries.intent.some(item => item.data?.some(data => data.$?.['android:scheme'] === scheme && (data.$?.['android:mimeType'] || null) === mime))) {
         queries.intent.push({action: [{$: {'android:name': 'android.intent.action.VIEW'}}], data: [{$: {'android:scheme': scheme, ...(mime ? {'android:mimeType': mime} : {})}}]});

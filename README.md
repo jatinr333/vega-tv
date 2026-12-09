@@ -55,6 +55,14 @@ Upstream Vega already ships TV support, built on `react-native-tvos`:
 - D-pad navigation lives in `src/lib/tv/` (`useTVRemote`, focus memory,
   `hasTVPreferredFocus` handling) and is used across the home shelves,
   search, details and the player screens.
+- **Voice search:** the TV search screen has a mic button.
+  `native-src/android/com/vega/VoiceSearchModule.kt` calls the platform
+  recognizer, so on Android TV / Google TV pressing it speaks a query and
+  searches the transcript. Fire OS does not expose an app recognizer (Alexa
+  owns voice there), so the button raises the on-screen keyboard instead:
+  hold the Alexa/mic button on the remote and speak to dictate into the
+  field. `src/lib/services/voiceSearch.ts` wraps the native module so other
+  screens can reuse it.
 - `scripts/check-tv-device-support.py` runs in CI and fails the build if the
   merged manifest ever grows a `RECORD_AUDIO` permission or a required
   hardware feature a TV can't satisfy.

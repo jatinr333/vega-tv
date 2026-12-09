@@ -37,6 +37,8 @@ export interface SearchFieldRef {
   focus: () => void;
   blur: () => void;
   getNodeHandle: () => number | null;
+  /** TV only: hand focus to the native text input and raise the keyboard. */
+  startEditing?: () => void;
 }
 
 const TVSearchField = forwardRef<SearchFieldRef, SearchFieldProps>(
@@ -107,6 +109,11 @@ const TVSearchField = forwardRef<SearchFieldRef, SearchFieldProps>(
       },
       getNodeHandle: () => {
         return containerRef.current ? findNodeHandle(containerRef.current) : null;
+      },
+      startEditing: () => {
+        setHasPreferredFocus(false);
+        setTvFocused(false);
+        setIsEditing(true);
       },
     }));
 

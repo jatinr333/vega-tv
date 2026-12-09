@@ -1,4 +1,4 @@
-import {View, FlatList, Keyboard} from 'react-native';
+import {View, FlatList, Keyboard, ToastAndroid} from 'react-native';
 import React, {useState, useEffect, useCallback, memo, useRef} from 'react';
 import {useNavigation} from '@react-navigation/native';
 import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
@@ -20,6 +20,7 @@ import SearchField, {type SearchFieldRef} from '../components/ui/SearchField';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {isTV} from '../lib/tv';
+import {startVoiceSearch} from '../lib/services/voiceSearch';
 import {useFloatingTabBarInset} from '../components/navigation/FloatingTabBarInsetContext';
 
 
@@ -105,6 +106,7 @@ const Search = () => {
   const [searchText, setSearchText] = useState('');
   const [searchFieldNode, setSearchFieldNode] = useState<number | null>(null);
   const [clearBtnNode, setClearBtnNode] = useState<number | null>(null);
+  const [micBtnNode, setMicBtnNode] = useState<number | null>(null);
   const [firstItemNode, setFirstItemNode] = useState<number | null>(null);
   const [suggestions, setSuggestions] = useState<IMDbSuggestion[]>([]);
   const [searchHistory, setSearchHistory] = useState<string[]>(
@@ -261,6 +263,27 @@ const Search = () => {
     [navigation],
   );
 
+  const handleVoiceSearch = useCallback(async () => {
+    if (!isTV) {
+      return;
+    }
+    const result = await startVoiceSearch();
+    if (result.status === 'ok' && result.text) {
+      setSearchText(result.text);
+      handleSearch(result.text);
+      return;
+    }
+    if (result.status === 'unavailable') {
+      // Fire OS has no app-level recognizer (Alexa owns voice), but its
+      // on-screen keyboard transcribes speech while the mic button is held.
+      searchFieldRef.current?.startEditing?.();
+      ToastAndroid.show(
+        'Press and hold the mic button, then speak',
+        ToastAndroid.LONG,
+      );
+    }
+  }, [handleSearch]);
+
   const handleSelectSuggestion = useCallback(
     (title: string) => {
       const cleanTitle = sanitizeSearchQuery(title);
@@ -356,17 +379,31 @@ const Search = () => {
               onClear={handleClear}
               placeholder="Search anime..."
               nextFocusDown={firstItemNode}
-              nextFocusRight={isTV && searchText.length > 0 ? clearBtnNode : undefined}
+              nextFocusRight={isTV ? micBtnNode : undefined}
               onNodeHandle={setSearchFieldNode}
             />
           </View>
+          {isTV && (
+            <IconButton
+              icon="microphone"
+              label="Voice search"
+              onPress={handleVoiceSearch}
+              size={18}
+              nextFocusLeft={searchFieldNode}
+              nextFocusRight={
+                searchText.length > 0 ? clearBtnNode : undefined
+              }
+              nextFocusDown={firstItemNode}
+              onNodeHandle={setMicBtnNode}
+            />
+          )}
           {isTV && searchText.length > 0 && (
             <IconButton
               icon="close"
               label="Clear search"
               onPress={handleClear}
               size={18}
-              nextFocusLeft={searchFieldNode}
+              nextFocusLeft={micBtnNode ?? searchFieldNode}
               nextFocusDown={firstItemNode}
               onNodeHandle={setClearBtnNode}
             />
