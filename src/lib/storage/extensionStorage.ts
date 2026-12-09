@@ -61,7 +61,19 @@ export enum ExtensionKeys {
   PROVIDER_MODULES = 'providerModules',
   MANIFEST_CACHE = 'manifestCache',
   LAST_MANIFEST_FETCH = 'lastManifestFetch',
+  DEFAULT_PROVIDER_SEEDED = 'defaultProviderSourceSeeded',
 }
+
+/**
+ * Provider source seeded on first launch so the app works out of the box
+ * (especially on TV, where typing a source URL is painful). Canonical form
+ * of `createProviderSource('Zenda-Cross')` — keep author/url in sync with
+ * it. Users can remove it in Settings > Extensions; it is not re-added.
+ */
+export const DEFAULT_PROVIDER_SEED = {
+  author: 'Zenda-Cross',
+  url: 'https://raw.githubusercontent.com/Zenda-Cross/vega-providers/refs/heads/main',
+} as const;
 
 /**
  * Extension storage manager
@@ -167,6 +179,26 @@ export class ExtensionStorage {
     }
 
     mainStorage.setArray(ExtensionKeys.PROVIDER_SOURCES, sources);
+  }
+
+  /**
+   * Seed the default provider source on first launch. Runs once: if the
+   * user already has sources, or removed the seeded one, it never re-adds.
+   * Clearing all extension data resets the flag, so a fresh start reseeds.
+   */
+  seedDefaultProviderSource(): void {
+    if (mainStorage.getNumber(ExtensionKeys.DEFAULT_PROVIDER_SEEDED) === 1) {
+      return;
+    }
+    if (this.getProviderSources().length > 0) {
+      mainStorage.setNumber(ExtensionKeys.DEFAULT_PROVIDER_SEEDED, 1);
+      return;
+    }
+    this.addProviderSources(
+      DEFAULT_PROVIDER_SEED.author,
+      DEFAULT_PROVIDER_SEED.url,
+    );
+    mainStorage.setNumber(ExtensionKeys.DEFAULT_PROVIDER_SEEDED, 1);
   }
 
   /**
@@ -519,6 +551,7 @@ export class ExtensionStorage {
     });
 
     mainStorage.delete(ExtensionKeys.PROVIDER_SOURCES);
+    mainStorage.delete(ExtensionKeys.DEFAULT_PROVIDER_SEEDED);
   }
 }
 

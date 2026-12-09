@@ -18,6 +18,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import {
   isTV,
+  TV_FOCUS_SCALE,
   TV_FOCUS_BORDER_WIDTH,
   TV_FOCUS_ANIMATION_DURATION,
 } from '../../lib/tv/constants';
@@ -138,9 +139,9 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
       if (!isCurrentlyFocusable) return;
       setIsFocused(true);
       rememberFocus();
-      // Keep the TV focus ring within the control's layout bounds.
+      // Grow the focused element (transform only, no layout pass).
       scale.set(
-        withTiming(1, {
+        withTiming(TV_FOCUS_SCALE, {
           duration: TV_FOCUS_ANIMATION_DURATION,
           easing: Easing.out(Easing.ease),
         }),
@@ -162,7 +163,9 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
           easing: Easing.out(Easing.ease),
         }),
       );
-      borderOpacity.set(0);
+      borderOpacity.set(
+        withTiming(0, {duration: TV_FOCUS_ANIMATION_DURATION}),
+      );
       onBlur?.();
     }, [onBlur, scale, borderOpacity, forgetFocus]);
 

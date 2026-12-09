@@ -580,6 +580,9 @@ export class ExtensionManager {
   async initialize(): Promise<void> {
     try {
       this.migrateLegacyCustomProviderSource();
+      // First launch on a fresh install: seed the default provider source
+      // (no-op once the user has sources or has removed the seeded one).
+      extensionStorage.seedDefaultProviderSource();
 
       // Load providers from cache
       const source = this.getActiveSource();

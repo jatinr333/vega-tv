@@ -37,6 +37,11 @@ Upstream Vega already ships TV support, built on `react-native-tvos`:
   so the APK install-accepts on TVs.
 - Package `com.vega` (sideload variant) — installs alongside/over the
   upstream nightly TV APK.
+- **Default provider source:** on first launch the app seeds
+  [Zenda-Cross/vega-providers](https://github.com/Zenda-Cross/vega-providers)
+  as the default source, so no URL typing is needed on the TV remote — open
+  Settings → Extensions and install the providers you want. Remove the
+  source there anytime; it won't be re-added.
 - D-pad navigation lives in `src/lib/tv/` (`useTVRemote`, focus memory,
   `hasTVPreferredFocus` handling) and is used across the home shelves,
   search, details and the player screens.
