@@ -1,0 +1,109 @@
+# Vega TV — Android TV build
+
+Android TV / Fire TV build of [Vega](https://github.com/vega-org/vega-app)
+(React Native + Expo), with a GitHub Actions workflow that builds a
+sideloadable TV APK on every push to `main` and publishes it to GitHub
+Releases on version tags.
+
+> This is a community fork for TV use. All credit for the app itself goes to
+> the [vega-org](https://github.com/vega-org/vega-app) team. Vega is licensed
+> under the PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE) and
+> [NOTICE](NOTICE). Personal, noncommercial use only.
+
+## Download
+
+Grab the latest `vega-tv-*.apk` from
+[Releases](https://github.com/jatinr333/vega-tv/releases) and sideload it on
+your TV / Fire TV:
+
+```bash
+adb install vega-tv-v5.7.0.apk
+# or, if a previous build is already installed:
+adb install -r vega-tv-v5.7.0.apk
+```
+
+The APK is a universal ARM build (arm64-v8a + armeabi-v7a), signed and ready
+to install. It declares `LEANBACK_LAUNCHER` + the TV banner, so it shows up
+in the TV home screen (not just in sideloaded apps).
+
+## How the TV build works
+
+Upstream Vega already ships TV support, built on `react-native-tvos`:
+
+- `EXPO_TV=1` / `APP_VARIANT=tv` enables the TV variant in `app.config.js`:
+  `@react-native-tvos/config-tv` adds the Leanback launcher intent, the
+  `android.software.leanback` feature and the 320×180 TV banner
+  (`assets/tv-banner.png`), and makes touchscreen/camera/microphone optional
+  so the APK install-accepts on TVs.
+- Package `com.vega` (sideload variant) — installs alongside/over the
+  upstream nightly TV APK.
+- D-pad navigation lives in `src/lib/tv/` (`useTVRemote`, focus memory,
+  `hasTVPreferredFocus` handling) and is used across the home shelves,
+  search, details and the player screens.
+- `scripts/check-tv-device-support.py` runs in CI and fails the build if the
+  merged manifest ever grows a `RECORD_AUDIO` permission or a required
+  hardware feature a TV can't satisfy.
+
+## GitHub Actions build
+
+Workflow: [`.github/workflows/android-tv-build.yml`](.github/workflows/android-tv-build.yml)
+
+| Trigger | Result |
+| --- | --- |
+| Push to `main` | Builds the release TV APK, uploads it as the `vega-tv-apk` workflow artifact |
+| Push a tag `v*` (e.g. `v5.7.0-tv.1`) | Builds + creates a GitHub Release with the APK attached |
+| Manual (Actions → Android TV Build → Run workflow) | Builds + workflow artifact |
+
+Pipeline: Node 22 + JDK 17 → Android SDK/CMake → ARMv7 FFmpegKit (cached
+composite action) → `npm ci` → `EXPO_TV=1 expo prebuild` → Gradle
+`:app:assembleRelease` → TV-manifest + FFmpeg ABI checks → collect APK.
+
+### Signing
+
+- If the repo has the secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+  `KEY_ALIAS`, `KEY_PASSWORD`, the release APK is signed with that keystore
+  (recommended if you publish builds others will install over).
+- Without them, CI signs with the bundled `debug.keystore`
+  (`androiddebugkey` / `android`) — consistent across runs, fine for
+  personal sideloading, but not a production identity.
+
+### Optional secrets
+
+| Secret | Purpose |
+| --- | --- |
+| `TMDB_API_KEY` | Bundled TMDB key baked into the build; otherwise the app asks for one in Settings on first run |
+| `PROXY_API_URL` | Provider proxy URL baked into the build |
+
+## Build locally
+
+```bash
+npm ci
+
+# Run on a connected Android TV / emulator
+npm run android:tv
+
+# Generate the android/ project only (TV variant)
+npm run prebuild:tv
+
+# Or manually:
+EXPO_TV=1 APP_VARIANT=tv npx expo prebuild --platform android --clean
+cd android && ./gradlew :app:assembleRelease
+# APK: android/app/build/outputs/apk/release/*.apk
+```
+
+## Cutting a release
+
+```bash
+git tag v5.7.0-tv.1
+git push origin v5.7.0-tv.1
+```
+
+That triggers the workflow, which builds the APK and attaches it to a new
+GitHub Release. Bump `version` in `package.json` and `versionCode` in
+`app.config.js` before tagging so TV updates install over previous builds.
+
+## Disclaimer
+
+Vega does not host, store, or provide any media content, and is not
+affiliated with any external providers or extensions. All content is
+sourced by the user through third-party tools or their own integrations.

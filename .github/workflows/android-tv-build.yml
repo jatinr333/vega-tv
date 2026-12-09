@@ -1,0 +1,160 @@
+name: Android TV Build
+
+# Builds the Android TV APK (EXPO_TV=1, APP_VARIANT=tv, package com.vega)
+# - Push to main          -> build + workflow artifact
+# - Push a tag v*         -> build + GitHub Release with the APK attached
+# - Manual run            -> build + workflow artifact
+#
+# Signing: if the KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS /
+# KEY_PASSWORD secrets are set, the release is signed with that keystore.
+# Without them it falls back to the bundled debug.keystore so sideload
+# builds work out of the box.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-tv-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-tv-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      CI: '1'
+      EXPO_TV: '1'
+      APP_VARIANT: 'tv'
+      EXPO_NO_TELEMETRY: '1'
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      PROXY_API_URL: ${{ secrets.PROXY_API_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          # The default includes the retired SDK package "tools".
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install and verify Android CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager --install 'cmake;3.22.1' && "$ANDROID_HOME/cmake/3.22.1/bin/cmake" --version; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo 'Android CMake installation failed after three attempts.' >&2
+              exit 1
+            fi
+            sleep 10
+          done
+
+      - uses: ./.github/actions/ffmpeg-armv7
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/vega-tv.keystore"
+            chmod 600 "$RUNNER_TEMP/vega-tv.keystore"
+            {
+              echo "MYAPP_UPLOAD_STORE_FILE=$RUNNER_TEMP/vega-tv.keystore"
+              echo "MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
+              echo "MYAPP_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the release keystore from secrets."
+          else
+            {
+              echo "MYAPP_UPLOAD_STORE_FILE=$GITHUB_WORKSPACE/debug.keystore"
+              echo "MYAPP_UPLOAD_STORE_PASSWORD=android"
+              echo "MYAPP_UPLOAD_KEY_ALIAS=androiddebugkey"
+              echo "MYAPP_UPLOAD_KEY_PASSWORD=android"
+            } >> "$GITHUB_ENV"
+            echo "No KEYSTORE_BASE64 secret set; signing with bundled debug.keystore (sideload build)."
+          fi
+
+      - name: Install dependencies
+        env:
+          # One dependency uses a public GitHub SSH URL in the lockfile.
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: 'url.https://github.com/.insteadOf'
+          GIT_CONFIG_VALUE_0: 'ssh://git@github.com/'
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate Android TV project
+        run: npm run build:sandbox && npx expo prebuild --platform android --clean --no-install
+
+      - name: Build Android TV APK (release)
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cd android
+          ./gradlew :app:assembleRelease --build-cache --no-daemon --max-workers=1 --no-parallel --console=plain --stacktrace \
+            '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
+            -Pkotlin.compiler.execution.strategy=in-process
+          cd ..
+          python3 scripts/check-tv-device-support.py
+          python3 scripts/check-ffmpeg-abis.py android/app/build/outputs/apk/release/*.apk
+
+      - name: Collect APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            APK_NAME="vega-tv-${GITHUB_REF_NAME}.apk"
+          else
+            APK_NAME="vega-tv-v${VERSION}-${GITHUB_SHA::7}.apk"
+          fi
+          node scripts/collect-action-build.cjs apk "dist/${APK_NAME}"
+          ls -lh dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vega-tv-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
+      - name: Remove signing file
+        if: always()
+        shell: bash
+        run: rm -f -- "$RUNNER_TEMP/vega-tv.keystore"
