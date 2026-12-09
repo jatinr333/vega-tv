@@ -132,7 +132,7 @@ const ScrollListCard = memo(({
       }}
       onLayout={() => reportHandle?.(findNodeHandle(pressableRef.current))}
       onPress={handlePress}
-      style={[{zIndex: isFocused ? 999 : 1}, animatedScaleStyle]}
+      style={[{zIndex: isFocused ? 999 : 1}, animatedScaleStyle as any]}
       className={
         viewType === 1
           ? 'flex flex-col m-3 items-center'

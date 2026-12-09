@@ -89,6 +89,24 @@ jest.mock('react-native-reanimated', () => {
       View: RNView,
       createAnimatedComponent: (component: unknown) => component,
     },
+    useSharedValue: (initial: unknown) => {
+      const sv = {
+        value: initial,
+        get: () => sv.value,
+        set: (v: unknown) => {
+          sv.value = v;
+        },
+      };
+      return sv;
+    },
+    useAnimatedStyle: (fn: () => object) => fn(),
+    withTiming: (value: unknown) => value,
+    Easing: {
+      out: (e: unknown) => e,
+      inOut: (e: unknown) => e,
+      ease: (t: unknown) => t,
+      cubic: (t: unknown) => t,
+    },
   };
 });
 

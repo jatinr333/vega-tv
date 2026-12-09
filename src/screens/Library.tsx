@@ -765,7 +765,7 @@ const Library = () => {
             removeClippedSubviews={false}
             showsVerticalScrollIndicator={false}
           />
-        )) : (
+        ) : (
           <View className="flex-1">
             <View className="items-center justify-center mt-16 mb-12 px-6">
               {activeCollection ? (

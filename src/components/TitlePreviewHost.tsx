@@ -224,11 +224,13 @@ function TitlePreviewOverlay({
               focusable={isTV}
               onFocus={() => setSeekFocused(true)}
               onBlur={() => setSeekFocused(false)}
-              onKeyDown={event => {
-                const key = event.nativeEvent.key.toLowerCase();
-                if (key.includes('left')) seek(position - 5);
-                else if (key.includes('right')) seek(position + 5);
-              }}
+              {...({
+                onKeyDown: (event: any) => {
+                  const key = String(event.nativeEvent.key).toLowerCase();
+                  if (key.includes('left')) seek(position - 5);
+                  else if (key.includes('right')) seek(position + 5);
+                },
+              } as any)}
               accessibilityRole="adjustable"
               accessibilityLabel="Preview position"
               accessibilityValue={{min: 0, max: Math.ceil(duration), now: Math.floor(Math.min(position, duration))}}

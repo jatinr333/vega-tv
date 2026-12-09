@@ -1201,40 +1201,6 @@ const Player = ({route}: Props): React.JSX.Element => {
     isPlayerLocked,
   ]);
 
-  // When an overlay that owned focus (auto-next, playback error) dismisses
-  // while controls are visible, the still-mounted play/pause button has
-  // already consumed its preferred focus, so re-request it explicitly.
-  // Cleanup on focus moving elsewhere cancels the steal.
-  useEffect(() => {
-    if (
-      !isTV ||
-      !showControls ||
-      showSettings ||
-      showEpisodeSidebar ||
-      editingControls ||
-      autoNextVisible ||
-      playbackError ||
-      (tvFocusedControl !== null && tvFocusedControl !== 'play_pause')
-    )
-      return;
-    const timers = [60, 350].map(delay =>
-      setTimeout(() => {
-        const handle = findNodeHandle(playPauseTVRef.current);
-        if (handle)
-          UIManager.dispatchViewManagerCommand(handle, 'requestTVFocus', []);
-      }, delay),
-    );
-    return () => timers.forEach(clearTimeout);
-  }, [
-    showControls,
-    showSettings,
-    showEpisodeSidebar,
-    editingControls,
-    autoNextVisible,
-    playbackError,
-    tvFocusedControl,
-  ]);
-
   const [playbackWindow, setPlaybackWindow] = useState(() => playbackTimeline({}));
   const playbackWindowRef = useRef(playbackWindow);
   playbackWindowRef.current = playbackWindow;
@@ -1292,7 +1258,7 @@ const Player = ({route}: Props): React.JSX.Element => {
       setIsPaused(!playing);
       return;
     }
-    if (playing) playerRef.current?.play?.();
+    if (playing) (playerRef.current as any)?.play?.();
     else playerRef.current?.pause();
   }, []);
 
@@ -1333,6 +1299,40 @@ const Player = ({route}: Props): React.JSX.Element => {
       !!playbackError ||
       hdrDetailsVisible,
   });
+
+  // When an overlay that owned focus (auto-next, playback error) dismisses
+  // while controls are visible, the still-mounted play/pause button has
+  // already consumed its preferred focus, so re-request it explicitly.
+  // Cleanup on focus moving elsewhere cancels the steal.
+  useEffect(() => {
+    if (
+      !isTV ||
+      !showControls ||
+      showSettings ||
+      showEpisodeSidebar ||
+      editingControls ||
+      autoNextVisible ||
+      playbackError ||
+      (tvFocusedControl !== null && tvFocusedControl !== 'play_pause')
+    )
+      return;
+    const timers = [60, 350].map(delay =>
+      setTimeout(() => {
+        const handle = findNodeHandle(playPauseTVRef.current);
+        if (handle)
+          UIManager.dispatchViewManagerCommand(handle, 'requestTVFocus', []);
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [
+    showControls,
+    showSettings,
+    showEpisodeSidebar,
+    editingControls,
+    autoNextVisible,
+    playbackError,
+    tvFocusedControl,
+  ]);
 
   const [showTimeRemaining, setShowTimeRemaining] = useState<boolean>(() =>
     settingsStorage.isShowTimeRemaining(),
@@ -2108,7 +2108,7 @@ const Player = ({route}: Props): React.JSX.Element => {
           title={ep?.title || `Episode ${index + 1}`}
           description={ep?.description?.trim()}
           imageUri={getValidImageUri(
-            ep?.image || ep?.poster || (ep as any)?.still_path,
+            ep?.image || (ep as any)?.poster || (ep as any)?.still_path,
           )}
           isActive={isActive}
           isFocusable={showEpisodeSidebar}
