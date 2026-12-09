@@ -5,6 +5,10 @@ name: Android TV Build
 # - Push a tag v*         -> build + GitHub Release with the APK attached
 # - Manual run            -> build + workflow artifact
 #
+# Release builds one APK per CPU ABI (arm32 = armeabi-v7a, arm64 = arm64-v8a)
+# instead of a single universal APK, so each download is ~40% smaller. The
+# in-app updater picks the asset matching the device's supported ABIs.
+#
 # Signing: if the KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEY_ALIAS /
 # KEY_PASSWORD secrets are set, the release is signed with that keystore.
 # Without them it falls back to the bundled debug.keystore so sideload
@@ -123,21 +127,28 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process
           cd ..
           python3 scripts/check-tv-device-support.py
-          python3 scripts/check-ffmpeg-abis.py android/app/build/outputs/apk/release/*.apk
+          for apk in android/app/build/outputs/apk/release/*.apk; do
+            case "$apk" in
+              *armeabi-v7a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis armeabi-v7a ;;
+              *arm64-v8a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis arm64-v8a ;;
+              *) echo "Unknown ABI in $apk" >&2; exit 1 ;;
+            esac
+          done
 
       - name: Collect APK
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf dist
           mkdir -p dist
           VERSION="$(node -p "require('./package.json').version")"
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            APK_NAME="vega-tv-${GITHUB_REF_NAME}.apk"
+            BASE_NAME="vega-tv-${GITHUB_REF_NAME}"
           else
-            APK_NAME="vega-tv-v${VERSION}-${GITHUB_SHA::7}.apk"
+            BASE_NAME="vega-tv-v${VERSION}-${GITHUB_SHA::7}"
           fi
-          node scripts/collect-action-build.cjs apk "dist/${APK_NAME}"
-          ls -lh dist/
+          node scripts/collect-action-build.cjs apk dist --base "$BASE_NAME"
+          ls -lh dist/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

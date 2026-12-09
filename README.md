@@ -12,19 +12,29 @@ Releases on version tags.
 
 ## Download
 
-Grab the latest `vega-tv-*.apk` from
+Grab the latest APK from
 [Releases](https://github.com/jatinr333/vega-tv/releases) and sideload it on
-your TV / Fire TV:
+your TV / Fire TV. Each release ships **one APK per CPU ABI**, so pick the
+smaller download that matches the device:
+
+| Asset | CPU ABI | Size | Use for |
+| --- | --- | --- | --- |
+| `vega-tv-*-arm32.apk` | `armeabi-v7a` | ~48 MB | Fire TV, most Android TV boxes/sticks (32-bit or mixed) |
+| `vega-tv-*-arm64.apk` | `arm64-v8a` | ~57 MB | 64-bit-only TVs and boxes |
+
+Check with `adb shell getprop ro.product.cpu.abilist` if unsure. A 32-bit
+device lists `armeabi-v7a`; a 64-bit device lists `arm64-v8a` first. If
+`arm64-v8a` is listed you can use either, but `arm64` is faster.
 
 ```bash
-adb install vega-tv-v5.7.0.apk
+adb install vega-tv-v5.7.0-tv.2-arm32.apk
 # or, if a previous build is already installed:
-adb install -r vega-tv-v5.7.0.apk
+adb install -r vega-tv-v5.7.0-tv.2-arm32.apk
 ```
 
-The APK is a universal ARM build (arm64-v8a + armeabi-v7a), signed and ready
-to install. It declares `LEANBACK_LAUNCHER` + the TV banner, so it shows up
-in the TV home screen (not just in sideloaded apps).
+Both APKs are signed, declare `LEANBACK_LAUNCHER` + the TV banner, and install
+over the same `com.vega` package (the in-app updater automatically downloads
+the build matching the device's ABIs).
 
 ## How the TV build works
 
@@ -55,13 +65,14 @@ Workflow: [`.github/workflows/android-tv-build.yml`](.github/workflows/android-t
 
 | Trigger | Result |
 | --- | --- |
-| Push to `main` | Builds the release TV APK, uploads it as the `vega-tv-apk` workflow artifact |
-| Push a tag `v*` (e.g. `v5.7.0-tv.1`) | Builds + creates a GitHub Release with the APK attached |
+| Push to `main` | Builds the release TV APKs, uploads them as the `vega-tv-apk` workflow artifact |
+| Push a tag `v*` (e.g. `v5.7.0-tv.2`) | Builds + creates a GitHub Release with the APKs attached |
 | Manual (Actions → Android TV Build → Run workflow) | Builds + workflow artifact |
 
 Pipeline: Node 22 + JDK 17 → Android SDK/CMake → ARMv7 FFmpegKit (cached
 composite action) → `npm ci` → `EXPO_TV=1 expo prebuild` → Gradle
-`:app:assembleRelease` → TV-manifest + FFmpeg ABI checks → collect APK.
+`:app:assembleRelease` (ABI splits: arm32 + arm64) → TV-manifest + per-APK
+FFmpeg ABI checks → collect APKs.
 
 ### Signing
 

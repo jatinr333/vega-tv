@@ -129,3 +129,31 @@ for (const [kind, packageName] of [['apk', 'com.vega'], ['aab', 'vega.app']]) {
     });
   }
 }
+
+test('collector names per-ABI APKs with an arm32/arm64 suffix', () => {
+  const {spawnSync} = require('node:child_process');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vega-collector-abi-'));
+  try {
+    const gradle = path.join(root, 'android/app/build.gradle');
+    const output = path.join(root, 'android/app/build/outputs/apk/release');
+    fs.mkdirSync(output, {recursive: true});
+    fs.writeFileSync(gradle, `android {\n defaultConfig {\n applicationId 'com.vega'\n }\n}`);
+    fs.writeFileSync(path.join(output, 'vega-armeabi-v7a-v5.7.0.apk'), 'arm32 build');
+    fs.writeFileSync(path.join(output, 'vega-arm64-v8a-v5.7.0.apk'), 'arm64 build');
+    const dist = path.join(root, 'dist');
+    const script = path.resolve(__dirname, '../collect-action-build.cjs');
+    const result = spawnSync(
+      process.execPath,
+      [script, 'apk', dist, '--base', 'vega-tv-v5.7.0-tv.2'],
+      {cwd: root, encoding: 'utf8'},
+    );
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(fs.readFileSync(path.join(dist, 'vega-tv-v5.7.0-tv.2-arm32.apk'), 'utf8'), 'arm32 build');
+    assert.equal(fs.readFileSync(path.join(dist, 'vega-tv-v5.7.0-tv.2-arm64.apk'), 'utf8'), 'arm64 build');
+    const missingBase = spawnSync(process.execPath, [script, 'apk', dist], {cwd: root, encoding: 'utf8'});
+    assert.notEqual(missingBase.status, 0);
+    assert.match(missingBase.stderr, /--base/);
+  } finally {
+    fs.rmSync(root, {recursive: true, force: true});
+  }
+});

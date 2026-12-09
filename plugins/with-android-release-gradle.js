@@ -19,8 +19,8 @@ module.exports = function withAndroidReleaseGradle(config) {
       // Write helper gradle to add the APK rename logic if not present
       const helperContent = `// Auto-applied by with-android-release-gradle config plugin
 if (project.android) {
-  // One APK for phone and TV: no variant in the name, so the in-app updater
-  // picks the same file on both.
+  // Per-ABI release output, e.g. vega-armeabi-v7a-v5.7.0.apk. The CI collector
+  // renames these to vega-tv-<version>-arm32/arm64.apk for the download page.
   def baseAppName = "vega"
   project.ext { appName = baseAppName }
 
@@ -37,13 +37,19 @@ if (project.android) {
 `;
       fs.writeFileSync(helperGradle, helperContent, 'utf8');
 
-      // Write ABI splits gradle which disables splits and ensures universal ARM build
+      // Write ABI splits gradle. One APK per CPU ABI instead of a universal
+      // APK that carries both copies of every native library: each download
+      // is ~40% smaller, and the in-app updater picks the matching asset from
+      // VegaDeviceMemory.supportedAbis.
       const abiSplitsContent = `// Auto-applied by with-android-release-gradle config plugin
 if (project.android) {
   project.android {
     splits {
       abi {
-        enable false
+        enable true
+        reset()
+        include 'armeabi-v7a', 'arm64-v8a'
+        universalApk false
       }
     }
     defaultConfig {

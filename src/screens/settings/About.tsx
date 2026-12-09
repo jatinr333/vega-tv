@@ -32,6 +32,7 @@ import {
   clearLogs,
 } from '../../lib/logging/vegaLog';
 import {selectUpdate, type AppRelease} from '../../lib/services/appUpdateReleases';
+import {getSupportedAbis} from '../../lib/deviceMemory';
 import {
   checkForOtaUpdate,
   getInstalledOtaMetadata,
@@ -258,9 +259,24 @@ export const checkForUpdate = async (
       const apkAssets = data.assets?.filter((asset: any) =>
         asset.name?.endsWith('.apk') && asset.browser_download_url,
       );
+      // Release builds ship one APK per CPU ABI. Prefer the one matching this
+      // device, then the other ARM build, then a universal legacy asset.
+      const abis = getSupportedAbis();
+      const wantedAbi = abis.includes('arm64-v8a')
+        ? 'arm64'
+        : abis.length
+          ? 'arm32'
+          : '';
+      const otherAbi = wantedAbi === 'arm64' ? 'arm32' : 'arm64';
       const apkAsset =
-        apkAssets?.find((asset: any) => asset.name.toLowerCase().includes(targetKeyword)) ??
+        (wantedAbi
+          ? apkAssets?.find((asset: any) =>
+              asset.name.toLowerCase().includes(wantedAbi),
+            )
+          : undefined) ??
+        apkAssets?.find((asset: any) => asset.name.toLowerCase().includes(otherAbi)) ??
         apkAssets?.find((asset: any) => asset.name.toLowerCase().includes('universal')) ??
+        apkAssets?.find((asset: any) => asset.name.toLowerCase().includes(targetKeyword)) ??
         apkAssets?.[0];
       const githubAction = {
         label: 'Open GitHub release',

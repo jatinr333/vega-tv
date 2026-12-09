@@ -33,6 +33,22 @@ export const getTotalRamMB = () =>
   readNative('totalRamMB', FALLBACK_TOTAL_RAM_MB);
 
 /**
+ * The device's supported CPU ABIs, most preferred first (e.g.
+ * ["arm64-v8a", "armeabi-v7a"]). Empty when the native module is missing.
+ */
+export const getSupportedAbis = (): string[] => {
+  const module = NativeModules.VegaDeviceMemory;
+  let value: unknown;
+  try {
+    value =
+      module?.supportedAbis ?? module?.getConstants?.()?.supportedAbis;
+  } catch {}
+  return Array.isArray(value)
+    ? value.filter((abi): abi is string => typeof abi === 'string')
+    : [];
+};
+
+/**
  * Largest forward + back buffer total the player will use on this device,
  * bounded by both the heap and total RAM, rounded down to the slider step.
  */
