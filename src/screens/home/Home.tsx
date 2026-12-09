@@ -7,7 +7,6 @@ import {
 } from '../../lib/performance/idleWork';
 import {
   ActivityIndicator,
-  Image,
   Modal,
   Platform,
   Pressable,
@@ -23,7 +22,6 @@ import {useBrowsingProvider, useVisibleInstalledProviders} from '../../lib/hooks
 import useTitlePreviewStore from '../../lib/zustand/titlePreviewStore';
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useFocusEffect, useIsFocused} from '@react-navigation/native';
-import SoftTopBlur from '../../components/ui/SoftTopBlur';
 import Animated, {useAnimatedStyle, useSharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import HomeProviderSearch from '../../components/HomeProviderSearch';
@@ -80,7 +78,7 @@ const homeRowType = (row: HomeRow) => (row.isLoading ? 'loading' : 'catalog');
 
 // TV focus can only move to rows that are mounted. Keep about two rows ahead
 // ready so fast D-pad presses do not run past the rendered content.
-const HOME_DRAW_DISTANCE = isTV ? 800 : 250;
+const HOME_DRAW_DISTANCE = isTV ? 400 : 250;
 
 const Home = ({}: Props) => {
   const holdPreviewActive = useTitlePreviewStore(state => state.activePreview?.dismissOnRelease === true);
@@ -473,11 +471,18 @@ const Home = ({}: Props) => {
                   overscrollBackdropStyle,
                 ]}>
                 {heroPosts[0]?.image ? (
-                  <Image
-                    source={{uri: heroPosts[0].image}}
-                    resizeMode="cover"
-                    blurRadius={24}
-                    style={[StyleSheet.absoluteFill, {opacity: 0.65}]}
+                  // A live blurRadius re-rasterizes every frame and janks low-end
+                  // TV GPUs. Use a dark gradient scrim instead (no per-frame blur).
+                  <LinearGradient
+                    colors={[
+                      'rgba(0,0,0,0.55)',
+                      'rgba(0,0,0,0.25)',
+                      'transparent',
+                    ]}
+                    style={[
+                      StyleSheet.absoluteFill,
+                      {opacity: 0.8},
+                    ]}
                   />
                 ) : null}
                 <LinearGradient
@@ -502,7 +507,10 @@ const Home = ({}: Props) => {
               onMomentumScrollBegin={() => beginUIInteraction('home-momentum')}
               onMomentumScrollEnd={() => endUIInteraction('home-momentum')}
               onScroll={handleScroll}
-              scrollEventThrottle={16}
+              // 16ms fires ~60fps during D-pad/home scrolling and drives JS work
+              // every frame. Throttle to 100ms on TV to keep the UI thread free
+              // for focus animations.
+              scrollEventThrottle={isTV ? 100 : 16}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{paddingBottom: isTV ? 120 : 32 + floatingTabBarInset}}
               refreshControl={
@@ -523,7 +531,15 @@ const Home = ({}: Props) => {
               <View pointerEvents="box-none" style={{position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 6, paddingBottom: 10}}>
                 {statusBarScrimVisible && (
                   <Animated.View pointerEvents="none" style={[{position: 'absolute', top: 0, left: 0, right: 0}, blurStyle]}>
-                    <SoftTopBlur solidHeight={top + 36} featherHeight={34} />
+                    {/* Static veil instead of expo-blur BlurView (re-rasterizes every frame on TV). */}
+                    <LinearGradient
+                      colors={[
+                        'rgba(0,0,0,0.55)',
+                        'rgba(0,0,0,0)',
+                        'rgba(0,0,0,0)',
+                      ]}
+                      style={StyleSheet.absoluteFill}
+                    />
                   </Animated.View>
                 )}
                 <Animated.View pointerEvents="box-none" style={[{marginHorizontal: 16, flexDirection: 'row', justifyContent: showMenu && !disableDrawer ? 'space-between' : 'flex-end'}, controlStyle]}>

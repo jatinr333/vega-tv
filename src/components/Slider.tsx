@@ -380,13 +380,18 @@ const Slider = ({
           ItemSeparatorComponent={SliderSeparator}
           renderItem={renderItem}
           keyExtractor={keyExtractor}
-          initialNumToRender={skeletonCount}
+          // Cap initial render on TV so D-pad row entry doesn't mount dozens of
+          // poster images at once.
+          initialNumToRender={isTV ? Math.min(skeletonCount, 6) : skeletonCount}
           maxToRenderPerBatch={isTV ? 8 : 4}
           // One screen of posters on each side: D-pad moves step one card
           // at a time, so this keeps targets mounted without compositing
           // five screens per row.
           windowSize={3}
-          removeClippedSubviews={false}
+          // On TV, unmount offscreen poster cards instead of keeping them in the
+          // native hierarchy (layout passes on dozens of offscreen images jank
+          // D-pad navigation). Mobile keeps them for instant swipe-back.
+          removeClippedSubviews={isTV}
           ListFooterComponent={
             !isLoading && error ? (
               <View className="flex flex-row w-96 justify-center h-10 items-center">

@@ -273,7 +273,10 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     padding: selected ? 4 : 0,
                     paddingBottom: selected ? 8 : 0,
                     overflow: 'visible',
-                    zIndex: isFocused ? 999 : 1,
+                    // zIndex is intentionally static: flipping zIndex on every focus
+                    // move forces a native re-composite of the card during D-pad
+                    // navigation.
+                    zIndex: 1,
                   },
                   animatedScaleStyle,
                 ]
@@ -308,6 +311,10 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                     overflow: 'hidden',
                     width: selected ? width - 8 : width,
                     position: 'relative',
+                    // zIndex is intentionally static: flipping zIndex on every focus
+                    // move forces a native re-composite of the card during D-pad
+                    // navigation.
+                    zIndex: 1,
                     borderWidth: selected ? 2 : 0,
                     borderColor: selected ? colors.primary : 'transparent',
                   }}>

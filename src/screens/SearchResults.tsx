@@ -283,7 +283,7 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
               : `${row.kind}-${row.item.value}`
           }
           getItemType={row => row.kind}
-          drawDistance={isTV ? 1200 : 400}
+          drawDistance={isTV ? 400 : 400}
           scrollEnabled={!holdPreviewActive}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{paddingHorizontal: 16}}

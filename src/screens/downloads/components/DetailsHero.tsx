@@ -54,7 +54,8 @@ export default function DetailsHero({
             className="h-[340px] w-full"
             resizeMode="cover"
             resizeMethod="resize"
-            blurRadius={posterLike ? 18 : 0}
+            // Live blurRadius re-rasterizes per frame and janks TV GPUs.
+            blurRadius={0}
             style={{opacity: posterLike ? 0.75 : 1}}
           />
         ) : null}

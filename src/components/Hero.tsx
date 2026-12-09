@@ -545,7 +545,9 @@ const Hero = memo(
                   }}
                   resizeMode="cover"
                   resizeMethod="resize"
-                  blurRadius={posterLike ? 20 : 0}
+                  // Live blurRadius re-rasterizes per frame and janks TV GPUs.
+                  // Use opacity instead of blur for poster-like backdrops.
+                  blurRadius={0}
                   style={{
                     flex: 1,
                     opacity: posterLike ? 0.55 : 1,

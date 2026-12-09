@@ -440,7 +440,8 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
                 source={{uri: backgroundImage}}
                 resizeMode="cover"
                 resizeMethod="resize"
-                blurRadius={backdropPosterLike ? 18 : 0}
+                // Live blurRadius re-rasterizes per frame and janks TV GPUs.
+                blurRadius={0}
                 style={{
                   height: 340,
                   opacity: backdropPosterLike ? 0.75 : 1,

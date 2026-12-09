@@ -100,8 +100,9 @@ export const RemotePlayerScreen: React.FC<RemotePlayerScreenProps> = ({
               source={{uri: backdrop || poster}}
               resizeMode="cover"
               resizeMethod="resize"
-              blurRadius={backdrop ? 0 : 12}
-              style={{height: BACKDROP_HEIGHT, opacity: 0.35, width: '100%'}}
+              // Live blurRadius re-rasterizes per frame and janks TV GPUs.
+              blurRadius={0}
+              style={{height: BACKDROP_HEIGHT, opacity: backdrop ? 0.35 : 0.5, width: '100%'}}
             />
             <LinearGradient
               colors={[`${colors.background}00`, colors.background]}

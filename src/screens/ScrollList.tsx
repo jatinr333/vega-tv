@@ -449,7 +449,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           data={listData}
           numColumns={numColumns}
           key={`view-type-${viewType}-${numColumns}`}
-          drawDistance={isTV ? 1200 : 400}
+          drawDistance={isTV ? 400 : 400}
           getItemType={(item: ListItem) =>
             'isSkeleton' in item ? 'skeleton' : 'card'
           }

@@ -209,8 +209,11 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
         style={[
           style,
           animatedStyle,
+          // Keep zIndex static: changing zIndex on every focus move forces the
+          // native layer to recomposite, which janks low-end TV GPUs during
+          // rapid D-pad navigation. The focus border + scale already signal focus.
           isFocused && focusedStyle,
-          isFocused ? {zIndex: 999} : undefined,
+          // Removed: isFocused ? {zIndex: 999} : undefined,
         ]}>
         {renderedChildren}
         {showFocusBorder && (
