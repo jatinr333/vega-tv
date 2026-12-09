@@ -39,7 +39,7 @@ class VoiceSearchModule(private val context: ReactApplicationContext) :
             pending = null
         }
         val intent = recognizerIntent()
-        val activity = currentActivity
+        val activity = context.currentActivity
         if (intent == null || activity == null) {
             promise.resolve(result("unavailable"))
             return
