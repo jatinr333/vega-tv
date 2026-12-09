@@ -170,6 +170,7 @@ ${errorInfo?.componentStack || 'Not available'}
               Vega couldn’t open this time.
             </Text>
             <TVTouchable
+              testID="startup-retry"
               onPress={this.resetError}
               hasTVPreferredFocus={true}
               style={{

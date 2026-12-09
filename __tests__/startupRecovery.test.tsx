@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button, Text} from 'react-native';
+import {Text} from 'react-native';
 import renderer, {act} from 'react-test-renderer';
 import GlobalErrorBoundary from '../src/components/GlobalErrorBoundary';
 import {hideBootSplash} from '../src/lib/utils/bootSplash';
@@ -26,7 +26,7 @@ it('shows recovery without the app theme and remounts the app on retry', async (
   });
   expect(hideBootSplash).toHaveBeenCalled();
   fails = false;
-  await act(async () => tree.root.findByType(Button).props.onPress());
+  await act(async () => tree.root.findByProps({testID: 'startup-retry'}).props.onPress());
   expect(tree.root.findByType(Text).props.children).toBe('Ready');
   await act(async () => tree.unmount());
 });
