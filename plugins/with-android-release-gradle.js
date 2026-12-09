@@ -52,13 +52,9 @@ if (project.android) {
         universalApk false
       }
     }
-    defaultConfig {
-      ndk {
-        def architectures = project.findProperty('reactNativeArchitectures') ?: 'armeabi-v7a,arm64-v8a'
-        abiFilters.clear()
-        abiFilters.addAll(architectures.toString().split(',').collect { it.trim() }.findAll { it })
-      }
-    }
+    // Deliberately no defaultConfig.ndk.abiFilters here: AGP rejects it
+    // alongside ABI splits, and the React Native plugin adds it itself only
+    // when splits are disabled.
     packagingOptions {
       jniLibs {
         useLegacyPackaging true
