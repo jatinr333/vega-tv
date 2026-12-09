@@ -4,6 +4,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import {Host, Slider} from '../platform/controls';
 import {fillMaxWidth} from '../platform/controlModifiers';
 import {isTV} from '../lib/tv';
+import {useStepRepeat} from '../lib/hooks/useStepRepeat';
 import {TVFocusable} from './tv';
 import {useM3HostTheme} from '../theme/M3PaletteContext';
 import {readableOnColor} from '../theme/seeds';
@@ -37,6 +38,7 @@ const roundButton = {
 const PlayerSleepControl = forwardRef<View, Props>(
   ({timer, minutesLeft, accentColor, onSelect, onAdjust, onTVFocus}, ref) => {
     const hostTheme = useM3HostTheme();
+    const {startRepeat, stopRepeat} = useStepRepeat();
     const [draft, setDraft] = useState(minutesLeft ?? 0);
     const draftRef = useRef(draft);
     const dragging = useRef(false);
@@ -99,6 +101,8 @@ const PlayerSleepControl = forwardRef<View, Props>(
             accessibilityRole="button"
             accessibilityLabel="Subtract 5 minutes"
             onPress={() => onAdjust(-5)}
+            onLongPress={() => startRepeat(() => onAdjust(-5))}
+            onPressOut={stopRepeat}
             borderRadius={18}
             focusBorderColor={accentColor}
             style={roundButton}>
@@ -159,6 +163,8 @@ const PlayerSleepControl = forwardRef<View, Props>(
             accessibilityRole="button"
             accessibilityLabel="Add 5 minutes"
             onPress={() => onAdjust(5)}
+            onLongPress={() => startRepeat(() => onAdjust(5))}
+            onPressOut={stopRepeat}
             borderRadius={18}
             focusBorderColor={accentColor}
             style={roundButton}>

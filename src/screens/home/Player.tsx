@@ -1069,6 +1069,7 @@ const Player = ({route}: Props): React.JSX.Element => {
   const preferredMenuRowRef = useRef<View>(null);
   const [editingControls, setEditingControls] = useState(false);
   const [showMoreControls, setShowMoreControls] = useState(false);
+  const [hdrDetailsVisible, setHdrDetailsVisible] = useState(false);
   const [showPlaybackDetailsModal, setShowPlaybackDetailsModal] = useState(false);
   const nativeVideoViewRef = useRef<View>(null);
   const [hdrWidth, setHdrWidth] = useState(0);
@@ -1199,6 +1200,40 @@ const Player = ({route}: Props): React.JSX.Element => {
     isPlayerLocked,
   ]);
 
+  // When an overlay that owned focus (auto-next, playback error) dismisses
+  // while controls are visible, the still-mounted play/pause button has
+  // already consumed its preferred focus, so re-request it explicitly.
+  // Cleanup on focus moving elsewhere cancels the steal.
+  useEffect(() => {
+    if (
+      !isTV ||
+      !showControls ||
+      showSettings ||
+      showEpisodeSidebar ||
+      editingControls ||
+      autoNextVisible ||
+      playbackError ||
+      (tvFocusedControl !== null && tvFocusedControl !== 'play_pause')
+    )
+      return;
+    const timers = [60, 350].map(delay =>
+      setTimeout(() => {
+        const handle = findNodeHandle(playPauseTVRef.current);
+        if (handle)
+          UIManager.dispatchViewManagerCommand(handle, 'requestTVFocus', []);
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [
+    showControls,
+    showSettings,
+    showEpisodeSidebar,
+    editingControls,
+    autoNextVisible,
+    playbackError,
+    tvFocusedControl,
+  ]);
+
   const [playbackWindow, setPlaybackWindow] = useState(() => playbackTimeline({}));
   const playbackWindowRef = useRef(playbackWindow);
   playbackWindowRef.current = playbackWindow;
@@ -1251,6 +1286,15 @@ const Player = ({route}: Props): React.JSX.Element => {
     }
   }, []);
 
+  const handleSetPlaying = useCallback((playing: boolean) => {
+    if (isTV) {
+      setIsPaused(!playing);
+      return;
+    }
+    if (playing) playerRef.current?.play?.();
+    else playerRef.current?.pause();
+  }, []);
+
   const handleSeekNotification = useCallback(
     (text: string) => setToast(text, 1500),
     [setToast],
@@ -1263,6 +1307,7 @@ const Player = ({route}: Props): React.JSX.Element => {
     confirmScrub,
     cancelScrub,
     hideTVControls,
+    tvFocusedControl,
   } = usePlayerTVControls({
     playerRef,
     videoPositionRef,
@@ -1275,8 +1320,17 @@ const Player = ({route}: Props): React.JSX.Element => {
     setShowEpisodeSidebar,
     primaryColor: primary,
     onTogglePlayPause: handleTogglePlayPause,
+    onSetPlaying: handleSetPlaying,
+    // Arrow wrappers: the episode handlers are declared below this hook.
+    onNextEpisode: () => handleNextEpisode(),
+    onPreviousEpisode: () => handlePreviousEpisode(),
     onSeekNotification: handleSeekNotification,
-    remoteSuspended: autoNextVisible || editingControls || showMoreControls,
+    remoteSuspended:
+      autoNextVisible ||
+      editingControls ||
+      showMoreControls ||
+      !!playbackError ||
+      hdrDetailsVisible,
   });
 
   const [showTimeRemaining, setShowTimeRemaining] = useState<boolean>(() =>
@@ -1962,6 +2016,48 @@ const Player = ({route}: Props): React.JSX.Element => {
       setShowControls(true);
     } else {
       Toast.show('No more episodes', Toast.SHORT);
+    }
+  }, [
+    activeEpisode,
+    continueWatchingId,
+    provider.value,
+    route.params?.episodeList,
+    route.params?.providerValue,
+  ]);
+
+  // Memoized previous episode handler (remote Previous/ChannelDown key)
+  const handlePreviousEpisode = useCallback(() => {
+    if (!route.params?.episodeList?.length || !activeEpisode) {
+      Toast.show('No previous episode', Toast.SHORT);
+      return;
+    }
+    const currentIndex = route.params.episodeList.findIndex(
+      ep =>
+        (activeEpisode?.id && ep?.id && activeEpisode.id === ep.id) ||
+        (activeEpisode?.link && ep?.link && activeEpisode.link === ep.link) ||
+        (activeEpisode?.sourceLink &&
+          ep?.sourceLink &&
+          activeEpisode.sourceLink === ep.sourceLink) ||
+        activeEpisode === ep,
+    );
+    if (currentIndex > 0) {
+      const previousEpisode = route.params.episodeList[currentIndex - 1];
+      if (localDecisionRef.current === 'online') {
+        const previousKey = getLocalVideoAssociationKey({
+          episode: previousEpisode,
+          provider: route.params.providerValue || provider.value,
+          infoUrl: continueWatchingId,
+        });
+        if (previousKey) {
+          setLocalDecisions(prev => ({...prev, [previousKey]: 'online'}));
+        }
+      }
+      setActiveEpisode(previousEpisode);
+      hasSetInitialAudioRef.current = false;
+      hasSetInitialTextRef.current = false;
+      setShowControls(true);
+    } else {
+      Toast.show('No previous episode', Toast.SHORT);
     }
   }, [
     activeEpisode,
@@ -2904,6 +3000,14 @@ const Player = ({route}: Props): React.JSX.Element => {
           cancelScrub();
           return true;
         }
+        if (playbackError) {
+          // Same action as the overlay's Go back button: don't drop the user
+          // back onto the broken player underneath.
+          setPlaybackError(null);
+          exitFullScreen();
+          navigation.goBack();
+          return true;
+        }
         if (showPlaybackDetailsModal) {
           setShowPlaybackDetailsModal(false);
           return true;
@@ -2914,6 +3018,14 @@ const Player = ({route}: Props): React.JSX.Element => {
         }
         if (showSettings) {
           setShowSettings(false);
+          return true;
+        }
+        if (showMoreControls) {
+          setShowMoreControls(false);
+          return true;
+        }
+        if (editingControls) {
+          setEditingControls(false);
           return true;
         }
         if (isTV && showControls) {
@@ -2938,6 +3050,9 @@ const Player = ({route}: Props): React.JSX.Element => {
     showEpisodeSidebar,
     showPlaybackDetailsModal,
     showSettings,
+    playbackError,
+    showMoreControls,
+    editingControls,
   ]);
 
   // Reset track selections when stream changes
@@ -3808,6 +3923,23 @@ const Player = ({route}: Props): React.JSX.Element => {
               </View>
               <Text className="text-white text-lg mt-4">Loading stream...</Text>
             </Animated.View>
+            {isTV && (
+              <TVFocusable
+                hasTVPreferredFocus
+                onPress={() => navigation.goBack()}
+                borderRadius={999}
+                style={{
+                  marginTop: 28,
+                  paddingHorizontal: 28,
+                  paddingVertical: 12,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(255,255,255,0.1)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.25)',
+                }}>
+                <Text className="text-white text-base font-semibold">Cancel</Text>
+              </TVFocusable>
+            )}
           </View>
         </TouchableNativeFeedback>
       </SafeAreaView>,
@@ -4065,6 +4197,7 @@ const Player = ({route}: Props): React.JSX.Element => {
         !showSettings &&
         !showEpisodeSidebar &&
         !autoNextVisible &&
+        !playbackError &&
         !showControls && (
           <Pressable
             ref={videoSurfaceTVRef}
@@ -4091,6 +4224,7 @@ const Player = ({route}: Props): React.JSX.Element => {
         !isPlayerLocked &&
         !showSettings &&
         !showEpisodeSidebar &&
+        !playbackError &&
         showControls && (
           <>
             <TVFocusPressable
@@ -4223,7 +4357,7 @@ const Player = ({route}: Props): React.JSX.Element => {
             portraitPlayback && !isPlayerLocked && {top: portraitToolbarTop, right: 12},
             (streamLoading || editingControls) && {display: 'none'}]}
           className="absolute top-3 right-5 z-50"
-          pointerEvents={!streamLoading && !editingControls && (isPlayerLocked ? showUnlockButton : showControls) && !showSettings && !showEpisodeSidebar ? 'box-none' : 'none'}>
+          pointerEvents={!streamLoading && !editingControls && !playbackError && (isPlayerLocked ? showUnlockButton : showControls) && !showSettings && !showEpisodeSidebar ? 'box-none' : 'none'}>
           {isPlayerLocked && (
             <TouchableOpacity onPress={togglePlayerLock} accessibilityRole="button" accessibilityLabel="Unlock player" className="p-2 items-center justify-center rounded-full">
               <MaterialCommunityIcons name="lock-outline" color={BOTTOM_CONTROL_ICON_COLOR} size={24 * controlStyle.scale} />
@@ -4255,8 +4389,8 @@ const Player = ({route}: Props): React.JSX.Element => {
                 </TVFocusPressable>
               )}
               <HdrBadge videoView={nativeVideoViewRef} source={String(videoPlayerProps.source?.uri || '')}
-                suspended={streamLoading || editingControls || isPlayerLocked} scale={controlStyle.scale} backgroundOpacity={controlStyle.backgroundOpacity}
-                onOpenDetails={Platform.OS === 'ios' ? showPlaybackDetails : undefined} onWidthChange={setHdrWidth} onInteract={() => setShowControls(true)} />
+                suspended={streamLoading || editingControls || isPlayerLocked || !showControls} scale={controlStyle.scale} backgroundOpacity={controlStyle.backgroundOpacity}
+                onOpenDetails={Platform.OS === 'ios' ? showPlaybackDetails : undefined} onWidthChange={setHdrWidth} onInteract={() => setShowControls(true)} onDetailsOpenChange={setHdrDetailsVisible} />
             {toolbarControls.some(control => control.visible) ? (
                 <PlayerControlBar ids={fittedControlLayout.top} controls={toolbarControls} top
                   nextFocusDown={playPauseTVHandle ?? undefined}

@@ -38,6 +38,7 @@ export interface TVFocusableProps {
   children: React.ReactNode | ((state: {focused: boolean}) => React.ReactNode);
   onPress?: () => void;
   onLongPress?: () => void;
+  onPressOut?: () => void;
   onFocus?: () => void;
   onBlur?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -67,6 +68,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
       children,
       onPress,
       onLongPress,
+      onPressOut,
       onFocus,
       onBlur,
       onLayout,
@@ -78,6 +80,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
       nextFocusDown,
       nextFocusLeft,
       nextFocusRight,
+      focusScale = TV_FOCUS_SCALE,
       focusBorderColor,
       showFocusBorder = true,
       borderRadius = 8,
@@ -141,7 +144,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
       rememberFocus();
       // Grow the focused element (transform only, no layout pass).
       scale.set(
-        withTiming(TV_FOCUS_SCALE, {
+        withTiming(focusScale, {
           duration: TV_FOCUS_ANIMATION_DURATION,
           easing: Easing.out(Easing.ease),
         }),
@@ -152,7 +155,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
         }),
       );
       onFocus?.();
-    }, [onFocus, scale, borderOpacity, isCurrentlyFocusable, rememberFocus]);
+    }, [onFocus, scale, borderOpacity, isCurrentlyFocusable, rememberFocus, focusScale]);
 
     const handleBlur = useCallback(() => {
       setIsFocused(false);
@@ -174,7 +177,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
     }));
 
     const borderAnimatedStyle = useAnimatedStyle(() => ({
-      opacity: showFocusBorder && isFocused ? borderOpacity.get() : 0,
+      opacity: showFocusBorder ? borderOpacity.get() : 0,
     }));
 
     const renderedChildren =
@@ -188,6 +191,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
         onLayout={onLayout}
         onPress={isCurrentlyFocusable ? handlePress : undefined}
         onLongPress={isCurrentlyFocusable ? onLongPress : undefined}
+        onPressOut={onPressOut}
         onFocus={handleFocus}
         onBlur={handleBlur}
         disabled={!nativeFocusable}
@@ -209,7 +213,7 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
           isFocused ? {zIndex: 999} : undefined,
         ]}>
         {renderedChildren}
-        {showFocusBorder && isFocused && (
+        {showFocusBorder && (
           <Animated.View
             style={[
               styles.focusBorder,
@@ -258,6 +262,7 @@ const MobileFocusable = React.forwardRef<View, TVFocusableProps>(
         onLayout={props.onLayout}
         onPress={onPress}
         onLongPress={props.onLongPress ? onLongPress : undefined}
+        onPressOut={props.onPressOut}
         disabled={props.disabled}
         style={props.style}
         activeOpacity={0.7}

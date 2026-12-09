@@ -25,6 +25,10 @@ interface UsePlayerTVControlsOptions {
   setShowEpisodeSidebar?: (show: boolean) => void;
   primaryColor: string;
   onTogglePlayPause?: () => void;
+  /** Explicit play/pause for dedicated media keys; falls back to toggle. */
+  onSetPlaying?: (playing: boolean) => void;
+  onNextEpisode?: () => void;
+  onPreviousEpisode?: () => void;
   onSeekNotification?: (text: string) => void;
   /** Leave remote keys to native focus while an overlay owns the screen. */
   remoteSuspended?: boolean;
@@ -41,6 +45,9 @@ export const usePlayerTVControls = ({
   showEpisodeSidebar = false,
   setShowEpisodeSidebar,
   onTogglePlayPause,
+  onSetPlaying,
+  onNextEpisode,
+  onPreviousEpisode,
   onSeekNotification,
   remoteSuspended = false,
 }: UsePlayerTVControlsOptions) => {
@@ -51,8 +58,10 @@ export const usePlayerTVControls = ({
   const pendingSeekPositionRef = useRef<number | null>(null);
   const seekDeltaAccumulatorRef = useRef<number>(0);
   const seekDebounceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [TV_SEEK_AMOUNT] = useState(() => settingsStorage.getSeekInterval());
-  const TV_SCRUB_AMOUNT = 30;
+  // Read the setting live: the Player stays mounted in the stack, so a value
+  // captured at mount would ignore changes made in Settings.
+  const getSeekAmount = useCallback(() => settingsStorage.getSeekInterval(), []);
+  const getScrubAmount = useCallback(() => getSeekAmount() * 3, [getSeekAmount]);
   const focusedControlRef = useRef<string | null>(null);
   focusedControlRef.current = tvFocusedControl;
 
@@ -120,12 +129,12 @@ export const usePlayerTVControls = ({
   );
 
   const handleTVSeekForward = useCallback(() => {
-    performTVSeek(TV_SEEK_AMOUNT);
-  }, [performTVSeek]);
+    performTVSeek(getSeekAmount());
+  }, [performTVSeek, getSeekAmount]);
 
   const handleTVSeekBackward = useCallback(() => {
-    performTVSeek(-TV_SEEK_AMOUNT);
-  }, [performTVSeek]);
+    performTVSeek(-getSeekAmount());
+  }, [performTVSeek, getSeekAmount]);
 
   const moveScrubber = useCallback((delta: number) => {
     const duration = videoPositionRef.current?.duration || 0;
@@ -169,6 +178,12 @@ export const usePlayerTVControls = ({
         if (!isTV || remoteSuspended) {
           return;
         }
+        // Android remotes emit key-down and key-up phases. Acting on both
+        // double-toggles play/pause and double-seeks. Undefined action
+        // (some OEMs, test harnesses) is treated as key-down.
+        if (evt?.eventKeyAction === 1) {
+          return;
+        }
         const eventType = evt?.eventType;
         switch (eventType) {
           case 'select':
@@ -177,40 +192,73 @@ export const usePlayerTVControls = ({
             }
             break;
           case 'playPause':
-          case 'play':
-          case 'pause':
             if (showSettings || showEpisodeSidebar) break;
-            if (onTogglePlayPause) {
-              onTogglePlayPause();
-            }
+            onTogglePlayPause?.();
             showTVControls();
             break;
-          case 'fastForward':
+          case 'play':
             if (showSettings || showEpisodeSidebar) break;
-            performTVSeek(TV_SEEK_AMOUNT);
+            if (onSetPlaying) onSetPlaying(true);
+            else onTogglePlayPause?.();
+            showTVControls();
+            break;
+          case 'pause':
+          case 'stop':
+            if (showSettings || showEpisodeSidebar) break;
+            if (onSetPlaying) onSetPlaying(false);
+            else if (eventType === 'pause') onTogglePlayPause?.();
+            showTVControls();
+            break;
+          case 'next':
+          case 'channelUp':
+            if (!showSettings && !showEpisodeSidebar) onNextEpisode?.();
+            break;
+          case 'previous':
+          case 'channelDown':
+            if (!showSettings && !showEpisodeSidebar) onPreviousEpisode?.();
+            break;
+          case 'menu':
+          case 'info':
+            if (showSettings) setShowSettings(false);
+            else if (!showEpisodeSidebar) {
+              setShowSettings(true);
+              showTVControls();
+            }
+            break;
+          case 'longSelect':
+            if (!showSettings && !showEpisodeSidebar) {
+              setShowSettings(true);
+              showTVControls();
+            }
+            break;
+          case 'fastForward':
+          case 'skipForward':
+            if (showSettings || showEpisodeSidebar) break;
+            performTVSeek(getSeekAmount());
             break;
           case 'rewind':
+          case 'skipBackward':
             if (showSettings || showEpisodeSidebar) break;
-            performTVSeek(-TV_SEEK_AMOUNT);
+            performTVSeek(-getSeekAmount());
             break;
           case 'longRight':
           case 'longFastForward':
-            if (evt.eventKeyAction === 1 || showSettings || showEpisodeSidebar) break;
-            if (tvFocusedControl === 'timeline') moveScrubber(TV_SCRUB_AMOUNT * 3);
-            else if (tvFocusedControl === null || tvFocusedControl === 'play_pause' || eventType === 'longFastForward') performTVSeek(TV_SEEK_AMOUNT * 3);
+            if (showSettings || showEpisodeSidebar) break;
+            if (tvFocusedControl === 'timeline') moveScrubber(getScrubAmount() * 3);
+            else if (tvFocusedControl === null || tvFocusedControl === 'play_pause' || eventType === 'longFastForward') performTVSeek(getSeekAmount() * 3);
             break;
           case 'longLeft':
           case 'longRewind':
-            if (evt.eventKeyAction === 1 || showSettings || showEpisodeSidebar) break;
-            if (tvFocusedControl === 'timeline') moveScrubber(-TV_SCRUB_AMOUNT * 3);
-            else if (tvFocusedControl === null || tvFocusedControl === 'play_pause' || eventType === 'longRewind') performTVSeek(-TV_SEEK_AMOUNT * 3);
+            if (showSettings || showEpisodeSidebar) break;
+            if (tvFocusedControl === 'timeline') moveScrubber(-getScrubAmount() * 3);
+            else if (tvFocusedControl === null || tvFocusedControl === 'play_pause' || eventType === 'longRewind') performTVSeek(-getSeekAmount() * 3);
             break;
           case 'left':
             if (showSettings || showEpisodeSidebar) {
               break;
             }
             if (tvFocusedControl === 'timeline') {
-              moveScrubber(-TV_SCRUB_AMOUNT);
+              moveScrubber(-getScrubAmount());
               break;
             }
             if (tvFocusedControl === 'play_pause') {
@@ -218,6 +266,8 @@ export const usePlayerTVControls = ({
               break;
             }
             if (tvFocusedControl !== null && (showControls || isTVControlsVisible)) {
+              // Spatial navigation owns this press; just keep controls alive.
+              showTVControls();
               break;
             }
             handleTVSeekBackward();
@@ -227,7 +277,7 @@ export const usePlayerTVControls = ({
               break;
             }
             if (tvFocusedControl === 'timeline') {
-              moveScrubber(TV_SCRUB_AMOUNT);
+              moveScrubber(getScrubAmount());
               break;
             }
             if (tvFocusedControl === 'play_pause') {
@@ -235,6 +285,7 @@ export const usePlayerTVControls = ({
               break;
             }
             if (tvFocusedControl !== null && (showControls || isTVControlsVisible)) {
+              showTVControls();
               break;
             }
             handleTVSeekForward();
@@ -245,17 +296,9 @@ export const usePlayerTVControls = ({
               showTVControls();
             }
             break;
-          case 'back':
-            if (scrubPosition !== null) {
-              cancelScrub();
-            } else if (showSettings) {
-              setShowSettings(false);
-            } else if (showEpisodeSidebar) {
-              setShowEpisodeSidebar?.(false);
-            } else if (showControls || isTVControlsVisible) {
-              hideTVControls();
-            }
-            break;
+          // No 'back' case: Player's BackHandler owns the back ladder.
+          // Handling it here too double-fires on Android (TVEvent + hardware
+          // back), skipping the two-stage controls-hide.
         }
       },
       [
@@ -265,6 +308,9 @@ export const usePlayerTVControls = ({
         showEpisodeSidebar,
         tvFocusedControl,
         onTogglePlayPause,
+        onSetPlaying,
+        onNextEpisode,
+        onPreviousEpisode,
         performTVSeek,
         handleTVSeekBackward,
         handleTVSeekForward,
@@ -277,6 +323,8 @@ export const usePlayerTVControls = ({
         setShowEpisodeSidebar,
         setShowControls,
         remoteSuspended,
+        getSeekAmount,
+        getScrubAmount,
       ],
     ),
     isTV,
@@ -298,7 +346,7 @@ export const usePlayerTVControls = ({
       if (!isTV) {
         return {};
       }
-      if (showSettings || showEpisodeSidebar || !showControls) {
+      if (showSettings || showEpisodeSidebar || !showControls || remoteSuspended) {
         return {
           focusable: false,
           isTVSelectable: false,
@@ -321,7 +369,7 @@ export const usePlayerTVControls = ({
         style: TV_CONTROL_IDLE_STYLE,
       };
     },
-    [showTVControls, showSettings, showEpisodeSidebar, showControls],
+    [showTVControls, showSettings, showEpisodeSidebar, showControls, remoteSuspended],
   );
 
   return {

@@ -7,6 +7,7 @@ import {useM3Colors, useM3HostTheme} from '../theme/M3PaletteContext';
 import {normalizeHex, readableOnColor} from '../theme/seeds';
 import {getSwitchColors} from './ui/switchColors';
 import {isTV} from '../lib/tv/constants';
+import {useStepRepeat} from '../lib/hooks/useStepRepeat';
 import {TVFocusable} from './tv';
 import {PlayerControlStyle} from '../lib/player/controlStyle';
 import {PlayerBottomControlBar, PlayerControl} from './PlayerControlBar';
@@ -32,6 +33,7 @@ export function StyleSlider({
 }) {
   const theme = useM3HostTheme();
   const colors = useM3Colors();
+  const {startRepeat, stopRepeat} = useStepRepeat();
   const [preview, setPreview] = useState(value);
   const draft = useRef(value);
   useEffect(() => {
@@ -53,7 +55,9 @@ export function StyleSlider({
   const stepButton = (delta: number) => (
     <TVFocusable registerScreenFocus={false} accessibilityRole="button"
       accessibilityLabel={`${delta < 0 ? 'Decrease' : 'Increase'} ${label}`}
-      onPress={() => adjust(delta)} borderRadius={18} focusBorderColor={color}
+      onPress={() => adjust(delta)}
+      onLongPress={() => startRepeat(count => adjust(delta * (count > 20 ? 25 : count > 8 ? 5 : 1)))}
+      onPressOut={stopRepeat} borderRadius={18} focusBorderColor={color}
       style={{width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surfaceContainerHigh, alignItems: 'center', justifyContent: 'center'}}>
       <MaterialCommunityIcons name={delta < 0 ? 'minus' : 'plus'} size={22}
         color={(delta < 0 ? preview <= min : preview >= max) ? colors.onSurfaceVariant : colors.onSurface} />

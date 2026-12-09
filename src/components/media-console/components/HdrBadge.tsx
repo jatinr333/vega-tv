@@ -23,11 +23,13 @@ type HdrStatus = {
   maxCllNits?: number; sourceProfile?: number; conversion?: string;
 };
 
-export default function HdrBadge({videoView, source, suspended, scale, backgroundOpacity = 0, onInteract, onWidthChange, onOpenDetails}: {
+export default function HdrBadge({videoView, source, suspended, scale, backgroundOpacity = 0, onInteract, onWidthChange, onOpenDetails, onDetailsOpenChange}: {
   videoView: React.RefObject<View | null>; source: string; suspended: boolean;
   scale: number; onInteract: () => void; onWidthChange?: (width: number) => void;
   backgroundOpacity?: number;
   onOpenDetails?: () => void;
+  /** Lets the player suspend media keys while the details modal is open. */
+  onDetailsOpenChange?: (open: boolean) => void;
 }) {
   const [status, setStatus] = useState<HdrStatus | null>(null);
   const [details, setDetails] = useState<HdrStatus | null>(null);
@@ -81,6 +83,9 @@ export default function HdrBadge({videoView, source, suspended, scale, backgroun
     return () => {cancelled = true; clearTimeout(timer);};
   }, [active, suspended, source, videoView]);
   useEffect(() => {setDetails(null);}, [source]);
+  useEffect(() => {
+    onDetailsOpenChange?.(details !== null);
+  }, [details, onDetailsOpenChange]);
   // Dolby's symbol and lettering need comparable height, not the same width.
   const iconHeight = status ? status.type === 'Dolby Vision'
     ? 16 * scale : (32 * scale) / hdrIconWidth(status.type, 1) : 0;
@@ -119,7 +124,7 @@ export default function HdrBadge({videoView, source, suspended, scale, backgroun
   return <>
     {status && <View style={{justifyContent: 'center', marginRight: 20 * scale,
       backgroundColor: `rgba(0,0,0,${backgroundOpacity})`, borderRadius: 20 * scale}}>
-      <TVFocusable registerScreenFocus={false} accessibilityRole="button" accessibilityLabel="HDR playback details"
+      <TVFocusable registerScreenFocus={false} disabled={suspended} accessibilityRole="button" accessibilityLabel="HDR playback details"
         onPress={() => {onInteract(); if (onOpenDetails) onOpenDetails(); else setDetails(status);}}
         borderRadius={20 * scale} style={{...topControlPillStyle(scale), width: buttonWidth,
           alignItems: 'center', justifyContent: 'center', borderRadius: 20 * scale}}>

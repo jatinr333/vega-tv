@@ -10,6 +10,7 @@ import {
   PLAYBACK_SPEED_STEP as STEP,
 } from '../lib/storage';
 import {isTV} from '../lib/tv';
+import {useStepRepeat} from '../lib/hooks/useStepRepeat';
 import {TVFocusable} from './tv';
 import {useM3HostTheme} from '../theme/M3PaletteContext';
 import {readableOnColor} from '../theme/seeds';
@@ -29,6 +30,7 @@ const snapSpeed = (speed: number) =>
 const PlayerSpeedControl = forwardRef<View, Props>(
   ({value, accentColor, onChange, onTVFocus}, ref) => {
     const hostTheme = useM3HostTheme();
+    const {startRepeat, stopRepeat} = useStepRepeat();
     const [draft, setDraft] = useState(value);
     const draftRef = React.useRef(value);
     useEffect(() => {
@@ -89,6 +91,8 @@ const PlayerSpeedControl = forwardRef<View, Props>(
             accessibilityRole="button"
             accessibilityLabel="Decrease playback speed"
             onPress={() => select(draftRef.current - STEP)}
+            onLongPress={() => startRepeat(() => select(draftRef.current - STEP))}
+            onPressOut={stopRepeat}
             borderRadius={18}
             focusBorderColor={accentColor}
             style={{
@@ -155,6 +159,8 @@ const PlayerSpeedControl = forwardRef<View, Props>(
             accessibilityRole="button"
             accessibilityLabel="Increase playback speed"
             onPress={() => select(draftRef.current + STEP)}
+            onLongPress={() => startRepeat(() => select(draftRef.current + STEP))}
+            onPressOut={stopRepeat}
             borderRadius={18}
             focusBorderColor={accentColor}
             style={{
