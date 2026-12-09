@@ -5,11 +5,15 @@ import {usePlayerTVControls} from '../src/lib/tv/usePlayerTVControls';
 
 let mockSeekInterval = 10;
 let mockTimeline: {current: PlaybackTimeline} | undefined;
-let mockRemoteHandler: ((event: {eventType: string}) => void) | undefined;
+let mockRemoteHandler:
+  | ((event: {eventType: string; eventKeyAction?: number}) => void)
+  | undefined;
 
 jest.mock('../src/lib/tv/constants', () => ({isTV: true}));
 jest.mock('../src/lib/tv/useTVRemote', () => ({
-  useTVRemote: (handler: (event: {eventType: string}) => void) => {
+  useTVRemote: (
+    handler: (event: {eventType: string; eventKeyAction?: number}) => void,
+  ) => {
     mockRemoteHandler = handler;
   },
 }));
@@ -111,6 +115,107 @@ describe('TV live window seeking', () => {
     mockTimeline.current = playbackTimeline({isLive: true, isSeekable: false, seekableDuration: 120});
     act(() => jest.advanceTimersByTime(400));
     expect(seek).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+});
+
+describe('TV remote key handling', () => {
+  const toggle = jest.fn();
+  const setPlaying = jest.fn();
+  const nextEpisode = jest.fn();
+  const previousEpisode = jest.fn();
+  const setShowSettings = jest.fn();
+
+  const CallbacksHarness = () => {
+    usePlayerTVControls({
+      playerRef: {current: {seek}},
+      videoPositionRef: {current: {position: 100, duration: 1000}},
+      showSettings: false,
+      setShowSettings,
+      showControls: false,
+      setShowControls: jest.fn(),
+      primaryColor: '#fff',
+      onTogglePlayPause: toggle,
+      onSetPlaying: setPlaying,
+      onNextEpisode: nextEpisode,
+      onPreviousEpisode: previousEpisode,
+    });
+    return null;
+  };
+
+  const mount = () => {
+    let tree: renderer.ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(React.createElement(CallbacksHarness));
+    });
+    return tree;
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    seek.mockClear();
+    toggle.mockClear();
+    setPlaying.mockClear();
+    nextEpisode.mockClear();
+    previousEpisode.mockClear();
+    setShowSettings.mockClear();
+    mockSeekInterval = 10;
+    mockTimeline = undefined;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('ignores key-up events so presses do not fire twice', () => {
+    const tree = mount();
+    act(() => mockRemoteHandler?.({eventType: 'right', eventKeyAction: 1}));
+    act(() => mockRemoteHandler?.({eventType: 'playPause', eventKeyAction: 1}));
+    act(() => jest.advanceTimersByTime(400));
+    expect(seek).not.toHaveBeenCalled();
+    expect(toggle).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('maps dedicated play/pause/stop keys to explicit playback state', () => {
+    const tree = mount();
+    act(() => mockRemoteHandler?.({eventType: 'play'}));
+    act(() => mockRemoteHandler?.({eventType: 'pause'}));
+    act(() => mockRemoteHandler?.({eventType: 'stop'}));
+    act(() => mockRemoteHandler?.({eventType: 'playPause'}));
+    expect(setPlaying).toHaveBeenCalledWith(true);
+    expect(setPlaying).toHaveBeenCalledWith(false);
+    expect(setPlaying).toHaveBeenCalledTimes(3);
+    expect(toggle).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  });
+
+  it('maps next/previous/channel keys to episode handlers', () => {
+    const tree = mount();
+    act(() => mockRemoteHandler?.({eventType: 'next'}));
+    act(() => mockRemoteHandler?.({eventType: 'channelDown'}));
+    expect(nextEpisode).toHaveBeenCalledTimes(1);
+    expect(previousEpisode).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  });
+
+  it('opens settings on menu key', () => {
+    const tree = mount();
+    act(() => mockRemoteHandler?.({eventType: 'menu'}));
+    expect(setShowSettings).toHaveBeenCalledWith(true);
+    act(() => tree.unmount());
+  });
+
+  it('applies seek interval changes without remounting', () => {
+    const tree = mount();
+    act(() => mockRemoteHandler?.({eventType: 'right'}));
+    act(() => jest.advanceTimersByTime(400));
+    expect(seek).toHaveBeenLastCalledWith(110);
+
+    mockSeekInterval = 85;
+    act(() => mockRemoteHandler?.({eventType: 'right'}));
+    act(() => jest.advanceTimersByTime(400));
+    expect(seek).toHaveBeenLastCalledWith(185);
     act(() => tree.unmount());
   });
 });

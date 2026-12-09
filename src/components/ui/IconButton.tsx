@@ -136,7 +136,7 @@ const IconButton = React.forwardRef<View, IconButtonProps>(({
               ? colors.surfaceContainerHigh
               : 'transparent',
         borderColor: isTV && isFocused ? focusBorderColor : 'transparent',
-        borderWidth: isTV && isFocused ? 2 : 0,
+        borderWidth: isTV ? 2 : 0,
         borderRadius: buttonWidth ? buttonSize / 2.8 : touchHeight / 2,
         height: touchHeight,
         justifyContent: 'center',

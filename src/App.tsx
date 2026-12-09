@@ -394,8 +394,10 @@ const openAddSourceScreen = (payload: SourceIntentPayload): void => {
 
 const stackScreenOptions = {
   headerShown: false,
-  animation: 'ios_from_right',
-  animationDuration: 200,
+  // TV: a full-screen slide of the gradient-backed Home drops frames at
+  // both ends of the transition; fade is cheaper and reads better with a remote.
+  animation: isTV ? ('fade' as const) : ('ios_from_right' as const),
+  animationDuration: isTV ? 180 : 200,
   freezeOnBlur: Platform.OS !== 'ios',
 } as const;
 
@@ -406,7 +408,8 @@ const menuStackScreenOptions = Platform.OS === 'ios' && !isTV
 
 const rootStackScreenOptions = {
   ...stackScreenOptions,
-  contentStyle: {backgroundColor: 'transparent'},
+  // Opaque on TV: transparent roots double-composite during fades.
+  contentStyle: {backgroundColor: isTV ? '#000000' : 'transparent'},
 } as const;
 
 const NAVIGATION_FONTS = {
@@ -673,11 +676,13 @@ function TabStack() {
   const screenOptions = useMemo(
     () => ({
       animation: isTV
-        ? ('shift' as const)
+        ? ('fade' as const)
         : Platform.OS === 'ios'
           ? ('none' as const)
           : ('fade' as const),
-      popToTopOnBlur: isTV ? true : false,
+      // Keep scroll position on TV tab round-trips; TV focus memory
+      // already restores the focused element.
+      popToTopOnBlur: false,
       tabBarPosition: isLargeScreen ? ('left' as const) : ('bottom' as const),
       headerShown: false,
       freezeOnBlur: Platform.OS !== 'ios',

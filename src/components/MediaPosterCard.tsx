@@ -8,8 +8,12 @@ import {
   View,
   type PressableStateCallbackType,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
-import {BlurView} from 'expo-blur';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import AppText from './ui/Text';
 import {isTV} from '../lib/tv/constants';
@@ -102,7 +106,10 @@ const MobilePosterTouchable = React.forwardRef<
     {typeof children === 'function' ? children(IDLE_PRESSABLE_STATE) : children}
   </TouchableOpacity>
 ));
-const PosterTouchable = isTV ? Pressable : MobilePosterTouchable;
+const AnimatedPressable = isTV
+  ? Animated.createAnimatedComponent(Pressable)
+  : Pressable;
+const PosterTouchable = isTV ? AnimatedPressable : MobilePosterTouchable;
 
 const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
   (
@@ -154,11 +161,24 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
     const activeTag = cornerTag || tag;
     const focusBorderColor = useTVFocusBorderColor();
 
+    // Focus scale/ring animate on the UI thread (transform + opacity only);
+    // isFocused state remains for the children render-prop and selection UI.
+    const focusScaleSV = useSharedValue(1);
+    const focusBorderOpacitySV = useSharedValue(0);
+    const animatedScaleStyle = useAnimatedStyle(() => ({
+      transform: [{scale: focusScaleSV.get()}],
+    }));
+    const animatedBorderStyle = useAnimatedStyle(() => ({
+      opacity: focusBorderOpacitySV.get(),
+    }));
+
     React.useEffect(() => {
       if (!isNavFocused && isFocused) {
         setIsFocused(false);
+        focusScaleSV.set(withTiming(1, {duration: 150}));
+        focusBorderOpacitySV.set(withTiming(0, {duration: 150}));
       }
-    }, [isNavFocused, isFocused]);
+    }, [isNavFocused, isFocused, focusScaleSV, focusBorderOpacitySV]);
 
     const lastPressTime = React.useRef<number>(0);
     const handlePress = React.useCallback(() => {
@@ -195,7 +215,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
     );
 
     return (
-      <Animated.View
+      <View
         onTouchEnd={onTouchRelease}
         onTouchCancel={onTouchRelease}
         style={{
@@ -218,43 +238,65 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
             if (isCurrentlyFocusable) {
               setIsFocused(true);
               rememberFocus();
+              focusScaleSV.set(
+                withTiming(isTV ? 1.05 : 1.04, {
+                  duration: 150,
+                  easing: Easing.out(Easing.ease),
+                }),
+              );
+              focusBorderOpacitySV.set(withTiming(1, {duration: 150}));
               onFocus?.();
             }
           }}
           onBlur={() => {
             setIsFocused(false);
             forgetFocus();
+            focusScaleSV.set(
+              withTiming(1, {duration: 150, easing: Easing.out(Easing.ease)}),
+            );
+            focusBorderOpacitySV.set(withTiming(0, {duration: 150}));
           }}
           onPress={isCurrentlyFocusable ? handlePress : undefined}
           onLongPress={
             isCurrentlyFocusable && onLongPress ? handleLongPress : undefined
           }
           delayLongPress={350}
-          style={({pressed, focused}: any) => {
-            const activeFocused = isTV ? isFocused : focused || isFocused;
-            return {
-              opacity: pressed ? 0.86 : 1,
-              transform: [
-                {
-                  scale: pressed
-                    ? 0.96
-                    : activeFocused
-                      ? isTV
-                        ? 1.05
-                        : 1.04
-                      : 1,
-                },
-              ],
-              borderRadius: activeBorderRadius + 4,
-              backgroundColor: selected
-                ? colors.primaryContainer
-                : 'transparent',
-              padding: selected ? 4 : 0,
-              paddingBottom: selected ? 8 : 0,
-              overflow: selected && !isTV ? 'hidden' : 'visible',
-              zIndex: activeFocused ? 999 : 1,
-            };
-          }}>
+          style={
+            isTV
+              ? [
+                  {
+                    opacity: 1,
+                    borderRadius: activeBorderRadius + 4,
+                    backgroundColor: selected
+                      ? colors.primaryContainer
+                      : 'transparent',
+                    padding: selected ? 4 : 0,
+                    paddingBottom: selected ? 8 : 0,
+                    overflow: 'visible',
+                    zIndex: isFocused ? 999 : 1,
+                  },
+                  animatedScaleStyle,
+                ]
+              : ({pressed, focused}: any) => {
+                  const activeFocused = focused || isFocused;
+                  return {
+                    opacity: pressed ? 0.86 : 1,
+                    transform: [
+                      {
+                        scale: pressed ? 0.96 : activeFocused ? 1.04 : 1,
+                      },
+                    ],
+                    borderRadius: activeBorderRadius + 4,
+                    backgroundColor: selected
+                      ? colors.primaryContainer
+                      : 'transparent',
+                    padding: selected ? 4 : 0,
+                    paddingBottom: selected ? 8 : 0,
+                    overflow: selected ? 'hidden' : 'visible',
+                    zIndex: activeFocused ? 999 : 1,
+                  };
+                }
+          }>
           {({focused}: any) => {
             const activeFocused = isTV ? isFocused : focused || isFocused;
             return (
@@ -294,6 +336,8 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       </AppText>
                     </View>
                   ) : activeTag != null && activeTag.trim().length > 0 ? (
+                    // Solid chip instead of a live BlurView: backdrop blurs
+                    // re-rasterize on every focus scale across the whole row.
                     <View
                       style={{
                         position: 'absolute',
@@ -302,34 +346,23 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         borderRadius: Math.min(8, activeBorderRadius),
                         overflow: 'hidden',
                         zIndex: 5,
-                        shadowColor: '#000',
-                        shadowOffset: {width: 0, height: 2},
-                        shadowOpacity: 0.35,
-                        shadowRadius: 4,
-                        elevation: 4,
+                        backgroundColor: 'rgba(0, 0, 0, 0.62)',
+                        paddingHorizontal: 7,
+                        paddingVertical: 2.5,
                       }}>
-                      <BlurView
-                        intensity={45}
-                        tint="systemMaterialDark"
+                      <AppText
+                        role="labelSmallEmphasized"
                         style={{
-                          backgroundColor: 'rgba(255, 255, 255, 0.20)',
-                          paddingHorizontal: 7,
-                          paddingVertical: 2.5,
+                          color: '#FFFFFF',
+                          fontWeight: '800',
+                          fontSize: 10,
+                          letterSpacing: 0.6,
+                          textShadowColor: 'rgba(0, 0, 0, 0.85)',
+                          textShadowOffset: {width: 0, height: 1},
+                          textShadowRadius: 3,
                         }}>
-                        <AppText
-                          role="labelSmallEmphasized"
-                          style={{
-                            color: '#FFFFFF',
-                            fontWeight: '800',
-                            fontSize: 10,
-                            letterSpacing: 0.6,
-                            textShadowColor: 'rgba(0, 0, 0, 0.85)',
-                            textShadowOffset: {width: 0, height: 1},
-                            textShadowRadius: 3,
-                          }}>
-                          {activeTag.trim().toUpperCase()}
-                        </AppText>
-                      </BlurView>
+                        {activeTag.trim().toUpperCase()}
+                      </AppText>
                     </View>
                   ) : null}
 
@@ -371,6 +404,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       // images at full resolution, which wastes memory and
                       // causes jank while scrolling on low-end phones and TVs.
                       resizeMethod="resize"
+                      fadeDuration={0}
                       style={{
                         aspectRatio: activeAspectRatio,
                         width: '100%',
@@ -392,11 +426,12 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       </AppText>
                     </View>
                   )}
-                  {activeFocused ? (
-                    // Drawn over the poster, so focus does not resize the card.
-                    <View
-                      pointerEvents="none"
-                      style={{
+                  {/* Always mounted; opacity animates both ways. Drawn over
+                      the poster, so focus does not resize the card. */}
+                  <Animated.View
+                    pointerEvents="none"
+                    style={[
+                      {
                         position: 'absolute',
                         top: 0,
                         left: 0,
@@ -406,9 +441,10 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         borderWidth: 2.5,
                         borderColor: focusBorderColor,
                         zIndex: 10,
-                      }}
-                    />
-                  ) : null}
+                      },
+                      animatedBorderStyle,
+                    ]}
+                  />
                 </View>
                 <AppText
                   role="labelMediumEmphasized"
@@ -442,7 +478,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
             );
           }}
         </PosterTouchable>
-      </Animated.View>
+      </View>
     );
   },
 );

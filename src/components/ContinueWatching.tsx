@@ -31,47 +31,50 @@ import useContentStore from '../lib/zustand/contentStore';
 import useNavigationPreferencesStore from '../lib/zustand/navigationPreferencesStore';
 
 interface ContinueWatchingCardProps {
-  item: ContinueWatchingItem;
+  id: string;
+  title: string;
+  subtitle?: string;
+  poster?: string;
+  progressPct: number;
   width?: number;
   selected?: boolean;
   selectionMode?: boolean;
-  onOpen: (item: ContinueWatchingItem) => void;
-  onLongPress: (item: ContinueWatchingItem) => void;
+  onOpen: (id: string) => void;
+  onLongPress: (id: string) => void;
 }
 
-const ContinueWatchingCard = ({
-  item,
-  width = 124,
-  selected = false,
-  selectionMode = false,
-  onOpen,
-  onLongPress,
-}: ContinueWatchingCardProps) => {
-  const colors = useM3Colors();
-  const poster = item.poster || item.background;
-  const episodeTitle =
-    item.episodeTitle ||
-    (item.episode?.title && item.episode.title !== item.title
-      ? item.episode.title
-      : undefined);
-  const progressColor = useImageAccent(poster, colors.primary);
-  const progress =
-    item.duration > 0
-      ? Math.min(100, Math.max(0, (item.position / item.duration) * 100))
-      : 0;
+const CARD_SEPARATOR = () => <View style={{width: 14}} />;
 
-  return (
-    <View style={{width, overflow: 'visible'}}>
-      <MediaPosterCard
-        title={item.title}
-        subtitle={episodeTitle}
-        poster={poster}
-        width={width}
-        selected={selected}
-        selectionMode={selectionMode}
-        onPress={() => onOpen(item)}
-        onLongPress={() => onLongPress(item)}
-      />
+// Primitive props + memo: progress writes recreate item objects, but the
+// card only re-renders when its own values actually change.
+const ContinueWatchingCard = React.memo(
+  ({
+    id,
+    title,
+    subtitle,
+    poster,
+    progressPct,
+    width = 124,
+    selected = false,
+    selectionMode = false,
+    onOpen,
+    onLongPress,
+  }: ContinueWatchingCardProps) => {
+    const colors = useM3Colors();
+    const progressColor = useImageAccent(poster, colors.primary);
+
+    return (
+      <View style={{width, overflow: 'visible'}}>
+        <MediaPosterCard
+          title={title}
+          subtitle={subtitle}
+          poster={poster}
+          width={width}
+          selected={selected}
+          selectionMode={selectionMode}
+          onPress={() => onOpen(id)}
+          onLongPress={() => onLongPress(id)}
+        />
       <View
         style={{
           backgroundColor: colors.surfaceContainerHighest,
@@ -85,13 +88,14 @@ const ContinueWatchingCard = ({
           style={{
             backgroundColor: progressColor,
             height: 3,
-            width: `${progress}%`,
+            width: `${progressPct}%`,
           }}
         />
+        </View>
       </View>
-    </View>
-  );
-};
+    );
+  },
+);
 
 const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
   const colors = useM3Colors();
@@ -208,6 +212,51 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
       });
     },
     [triggerHaptic],
+  );
+
+  const itemsByIdRef = React.useRef(items);
+  itemsByIdRef.current = items;
+
+  const handleCardPressById = useCallback(
+    (id: string) => {
+      const item = itemsByIdRef.current.find(i => i.id === id);
+      if (item) void handleCardPress(item);
+    },
+    [handleCardPress],
+  );
+
+  const handleCardLongPressById = useCallback(
+    (id: string) => {
+      const item = itemsByIdRef.current.find(i => i.id === id);
+      if (item) handleCardLongPress(item);
+    },
+    [handleCardLongPress],
+  );
+
+  const renderContinueWatchingCard = useCallback(
+    ({item}: {item: ContinueWatchingItem}) => (
+      <ContinueWatchingCard
+        id={item.id}
+        title={item.title}
+        subtitle={
+          item.episodeTitle ||
+          (item.episode?.title && item.episode.title !== item.title
+            ? item.episode.title
+            : undefined)
+        }
+        poster={item.poster || item.background}
+        progressPct={
+          item.duration > 0
+            ? Math.min(100, Math.max(0, (item.position / item.duration) * 100))
+            : 0
+        }
+        selected={selectedIds.has(item.id)}
+        selectionMode={isSelectionMode}
+        onOpen={handleCardPressById}
+        onLongPress={handleCardLongPressById}
+      />
+    ),
+    [selectedIds, isSelectionMode, handleCardPressById, handleCardLongPressById],
   );
 
   const handleExitSelection = useCallback(() => {
@@ -426,7 +475,7 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
 
       <FlatList
         initialNumToRender={isTV ? 10 : 6}
-        windowSize={isTV ? 21 : 5}
+        windowSize={5}
         maxToRenderPerBatch={8}
         horizontal
         data={items}
@@ -438,16 +487,8 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
           paddingHorizontal: 20,
           overflow: 'visible',
         }}
-        ItemSeparatorComponent={() => <View style={{width: 14}} />}
-        renderItem={({item}) => (
-          <ContinueWatchingCard
-            item={item}
-            selected={selectedIds.has(item.id)}
-            selectionMode={isSelectionMode}
-            onOpen={handleCardPress}
-            onLongPress={handleCardLongPress}
-          />
-        )}
+        ItemSeparatorComponent={CARD_SEPARATOR}
+        renderItem={renderContinueWatchingCard}
       />
     </View>
   );

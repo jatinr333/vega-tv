@@ -111,6 +111,8 @@ const FollowedShowRow = ({
           <Image
             source={{uri: show.poster}}
             resizeMode="cover"
+            resizeMethod="resize"
+            fadeDuration={0}
             style={{
               width: 44,
               height: 64,

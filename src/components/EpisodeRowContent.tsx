@@ -61,6 +61,9 @@ const EpisodeRowContent = ({
   );
 
   useEffect(() => {
+    // TV renders the description as plain truncated text (below); the
+    // measurement state machine only exists for the mobile "more" affordance.
+    if (isTV) return;
     setDescriptionTruncated(sourceEndsWithEllipsis);
     setVisibleDescription(
       sourceEndsWithEllipsis
@@ -70,6 +73,7 @@ const EpisodeRowContent = ({
   }, [descriptionText, sourceEndsWithEllipsis]);
 
   useEffect(() => {
+    if (isTV) return;
     if (likelyDescriptionTruncated && descriptionText) {
       const fittingCharacterCount = Math.max(
         1,
@@ -94,7 +98,15 @@ const EpisodeRowContent = ({
           style={{color: textColor}}>
           {title}
         </Text>
-        {descriptionText ? (
+        {descriptionText && isTV ? (
+          <Text
+            role="bodySmall"
+            numberOfLines={2}
+            ellipsizeMode="tail"
+            style={{color: mutedTextColor, marginTop: 2}}>
+            {descriptionText}
+          </Text>
+        ) : descriptionText ? (
           <View style={{marginTop: 2, position: 'relative'}}>
             <Text
               role="bodySmall"
@@ -193,4 +205,4 @@ const EpisodeRowContent = ({
   );
 };
 
-export default EpisodeRowContent;
+export default React.memo(EpisodeRowContent);

@@ -133,7 +133,7 @@ const PlayerMenuRow = React.forwardRef<View, PlayerMenuRowProps>(({
       className="mx-1 my-1 min-h-12 flex-row items-center rounded-2xl px-3 py-2.5"
       style={{
         backgroundColor: 'rgba(255,255,255,0.05)',
-        borderWidth: tvFocused ? 2.5 : 1,
+        borderWidth: 2.5,
         borderColor: tvFocused ? focusBorderColor : 'rgba(255,255,255,0.08)',
       }}
       onPress={onPress}>

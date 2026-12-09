@@ -1,5 +1,5 @@
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
-import { View, Pressable, useWindowDimensions } from 'react-native';
+import { View, Pressable, findNodeHandle, useWindowDimensions } from 'react-native';
 import React, { useEffect, useState, useRef, useMemo, useCallback, memo } from 'react';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList, SearchStackParamList } from '../App';
@@ -10,7 +10,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {useBrowsingProvider} from '../lib/hooks/useVisibleProviders';
 import { settingsStorage } from '../lib/storage';
 import { FlashList } from '@shopify/flash-list';
-import { BlurView } from 'expo-blur';
+import { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import SkeletonLoader from '../components/Skeleton';
 import { providerManager } from '../lib/services/ProviderManager';
 import IconButton from '../components/ui/IconButton';
@@ -46,6 +46,7 @@ const ScrollListCard = memo(({
   hasTVPreferredFocus,
   onPress,
   onTVFocus,
+  reportHandle,
 }: {
   item: Post;
   viewType: number;
@@ -54,11 +55,16 @@ const ScrollListCard = memo(({
   hasTVPreferredFocus: boolean;
   onPress: () => void;
   onTVFocus?: () => void;
+  reportHandle?: (handle: number | null) => void;
 }) => {
   const colors = useM3Colors();
   const focusBorderColor = useTVFocusBorderColor();
   const [isFocused, setIsFocused] = useState(false);
   const pressableRef = useRef<View>(null);
+  const scaleSV = useSharedValue(1);
+  const animatedScaleStyle = useAnimatedStyle(() => ({
+    transform: [{scale: scaleSV.get()}],
+  }));
   const isNavFocused = useSafeIsNavFocused();
   const {
     preferredFocus,
@@ -116,17 +122,17 @@ const ScrollListCard = memo(({
       onFocus={() => {
         setIsFocused(true);
         rememberFocus();
+        scaleSV.set(withTiming(1.05, {duration: 150, easing: Easing.out(Easing.ease)}));
         onTVFocus?.();
       }}
       onBlur={() => {
         setIsFocused(false);
         forgetFocus();
+        scaleSV.set(withTiming(1, {duration: 150, easing: Easing.out(Easing.ease)}));
       }}
+      onLayout={() => reportHandle?.(findNodeHandle(pressableRef.current))}
       onPress={handlePress}
-      style={{
-        zIndex: isFocused ? 999 : 1,
-        transform: [{scale: isFocused ? 1.05 : 1}],
-      }}
+      style={[{zIndex: isFocused ? 999 : 1}, animatedScaleStyle]}
       className={
         viewType === 1
           ? 'flex flex-col m-3 items-center'
@@ -152,12 +158,14 @@ const ScrollListCard = memo(({
           }}
           resizeMode="cover"
           resizeMethod="resize"
+          fadeDuration={0}
           style={{
             width: '100%',
             height: '100%',
           }}
         />
         {activeTag.length > 0 ? (
+          // Solid chip instead of a live BlurView (re-rasterizes per focus).
           <View
             style={{
               position: 'absolute',
@@ -166,35 +174,23 @@ const ScrollListCard = memo(({
               borderRadius: 5,
               overflow: 'hidden',
               zIndex: 10,
-              elevation: 6,
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
-              shadowColor: '#000',
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.35,
-              shadowRadius: 4,
+              backgroundColor: 'rgba(0, 0, 0, 0.62)',
+              paddingHorizontal: 6,
+              paddingVertical: 2,
             }}>
-            <BlurView
-              intensity={45}
-              tint="systemMaterialDark"
+            <AppText
+              role="labelSmallEmphasized"
               style={{
-                backgroundColor: 'rgba(0, 0, 0, 0.20)',
-                paddingHorizontal: 6,
-                paddingVertical: 2,
+                color: '#FFFFFF',
+                fontWeight: '800',
+                fontSize: 9.5,
+                letterSpacing: 0.5,
+                textShadowColor: 'rgba(0, 0, 0, 0.85)',
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 3,
               }}>
-              <AppText
-                role="labelSmallEmphasized"
-                style={{
-                  color: '#FFFFFF',
-                  fontWeight: '800',
-                  fontSize: 9.5,
-                  letterSpacing: 0.5,
-                  textShadowColor: 'rgba(0, 0, 0, 0.85)',
-                  textShadowOffset: { width: 0, height: 1 },
-                  textShadowRadius: 3,
-                }}>
-                {activeTag.toUpperCase()}
-              </AppText>
-            </BlurView>
+              {activeTag.toUpperCase()}
+            </AppText>
           </View>
         ) : null}
       </View>
@@ -208,8 +204,8 @@ const ScrollListCard = memo(({
         }
         className={
           viewType === 1
-            ? `text-center text-m3-on-surface ${isFocused ? 'font-bold' : ''}`
-            : `ml-3.5 flex-1 text-m3-on-surface ${isFocused ? 'font-bold' : ''}`
+            ? 'text-center text-m3-on-surface'
+            : 'ml-3.5 flex-1 text-m3-on-surface'
         }>
         {item.title}
       </AppText>
@@ -234,11 +230,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
   );
   // FlashList recycles cells, so "index === 0" turns true again whenever a
   // cell is reused for the first item. Only claim focus until a card has it.
-  const [initialCardFocused, setInitialCardFocused] = useState(false);
-  const markInitialCardFocused = useCallback(
-    () => setInitialCardFocused(true),
-    [],
-  );
+  const [firstCardHandle, setFirstCardHandle] = useState<number | null>(null);
 
   // Compute dominant aspect ratio from posts to size grid columns appropriately
   const dominantRatio = useMemo(() => {
@@ -343,7 +335,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
   const listData: ListItem[] =
     posts.length === 0 && isLoading ? skeletons : posts;
 
-  const renderSkeletonItem = () => {
+  const renderSkeletonItem = useCallback(() => {
     const defaultSkeletonHeight = Math.round(gridPosterWidth / dominantRatio);
     const listSkeletonWidth = dominantRatio > 1.2 ? 110 : LIST_POSTER_WIDTH;
     const listSkeletonHeight = Math.round(listSkeletonWidth / dominantRatio);
@@ -368,7 +360,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
         />
       </View>
     );
-  };
+  }, [gridPosterWidth, dominantRatio, viewType]);
 
   // The footer sits outside the grid, so it is not laid out into columns.
   // Render a full row of placeholders instead of a single stray one.
@@ -378,6 +370,43 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
         <View key={`footer-skeleton-${i}`}>{renderSkeletonItem()}</View>
       ))}
     </View>
+  );
+
+  const handleOpenItem = useCallback(
+    (link: string, image?: string) => {
+      navigation.navigate('Info', {
+        link,
+        provider: route.params.providerValue || provider.value,
+        poster: image,
+      });
+    },
+    [navigation, route.params?.providerValue, provider.value],
+  );
+
+  const renderItem = useCallback(
+    ({item, index}: {item: ListItem; index: number}) => {
+      if ('isSkeleton' in item) {
+        return renderSkeletonItem();
+      }
+      return (
+        <ScrollListCard
+          item={item}
+          viewType={viewType}
+          gridPosterWidth={gridPosterWidth}
+          dominantRatio={dominantRatio}
+          hasTVPreferredFocus={isTV && index === 0}
+          reportHandle={index === 0 ? setFirstCardHandle : undefined}
+          onPress={() => handleOpenItem(item.link, item.image)}
+        />
+      );
+    },
+    [
+      renderSkeletonItem,
+      viewType,
+      gridPosterWidth,
+      dominantRatio,
+      handleOpenItem,
+    ],
   );
 
   return (
@@ -398,6 +427,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
         </View>
         <IconButton
           icon={viewType === 1 ? 'view-grid-outline' : 'view-list-outline'}
+          nextFocusDown={firstCardHandle}
           label={viewType === 1 ? 'Switch to list view' : 'Switch to grid view'}
           onPress={() => {
             const newViewType = viewType === 1 ? 2 : 1;
@@ -418,34 +448,18 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           }
           data={listData}
           numColumns={numColumns}
-          key={`view-type-${viewType}-${numColumns}-${Math.round(dominantRatio * 100)}`}
+          key={`view-type-${viewType}-${numColumns}`}
+          drawDistance={isTV ? 1200 : 400}
+          getItemType={(item: ListItem) =>
+            'isSkeleton' in item ? 'skeleton' : 'card'
+          }
           contentContainerStyle={{ paddingBottom: 80 + floatingTabBarInset }}
           keyExtractor={(item, i) =>
-            'isSkeleton' in item ? item.id : `${item.title}-${i}`
+            'isSkeleton' in item
+              ? item.id
+              : item.link ?? `${item.title}-${i}`
           }
-          renderItem={({ item, index }) => {
-            if ('isSkeleton' in item) {
-              return renderSkeletonItem();
-            }
-
-            return (
-              <ScrollListCard
-                item={item}
-                viewType={viewType}
-                gridPosterWidth={gridPosterWidth}
-                dominantRatio={dominantRatio}
-                hasTVPreferredFocus={isTV && index === 0 && !initialCardFocused}
-                onTVFocus={initialCardFocused ? undefined : markInitialCardFocused}
-                onPress={() =>
-                  navigation.navigate('Info', {
-                    link: item.link,
-                    provider: route.params.providerValue || provider.value,
-                    poster: item?.image,
-                  })
-                }
-              />
-            );
-          }}
+          renderItem={renderItem}
           onEndReached={onEndReached}
           onEndReachedThreshold={0.5}
         />

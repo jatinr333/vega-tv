@@ -419,8 +419,10 @@ const ServerRowItem = ({
         padding: 12,
         backgroundColor: tvFocused ? colors.surfaceContainerHighest : colors.surfaceContainer,
         borderRadius: 14,
-        borderWidth: tvFocused ? 2.5 : 1,
-        borderColor: tvFocused ? focusBorderColor : colors.outlineVariant,
+        // TVFocusable draws the focus ring; keep our own border constant
+        // so focus never reflows the row.
+        borderWidth: 1,
+        borderColor: colors.outlineVariant,
       }}
       onPress={onPress}>
       <View style={{flex: 1, minWidth: 0}}>
@@ -2186,6 +2188,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
             extraData={progressVersion}
             maxToRenderPerBatch={10}
             windowSize={10}
+            scrollEnabled={!isTV}
             removeClippedSubviews={!isTV}
           />
         )}
@@ -2200,6 +2203,7 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               extraData={progressVersion}
               maxToRenderPerBatch={10}
               windowSize={10}
+              scrollEnabled={!isTV}
               removeClippedSubviews={!isTV}
             />
           </View>

@@ -253,6 +253,8 @@ export function MetadataPicker({
                 {item.poster ? (
                   <Image
                     source={{uri: item.poster}}
+                    resizeMethod="resize"
+                    fadeDuration={0}
                     style={{width: 48, height: 72, borderRadius: 8}}
                   />
                 ) : (

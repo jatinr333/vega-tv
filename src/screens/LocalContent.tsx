@@ -128,6 +128,8 @@ function ImportReview({
               {metadata.poster && (
                 <Image
                   source={{uri: metadata.poster}}
+                  resizeMethod="resize"
+                  fadeDuration={0}
                   style={{width: 64, height: 96, borderRadius: 8}}
                 />
               )}

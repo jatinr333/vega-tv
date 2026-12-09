@@ -157,6 +157,8 @@ export const Seekbar = ({
                 source={{uri: thumbnailUri}}
                 style={styles.previewImage}
                 resizeMode="cover"
+                resizeMethod="resize"
+                fadeDuration={0}
               />
             ) : (
               <View style={styles.previewPlaceholder} />

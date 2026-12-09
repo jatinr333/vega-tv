@@ -142,7 +142,9 @@ export default function Info({route, navigation}: Props): React.JSX.Element {
   const [statusBarScrimVisible, setStatusBarScrimVisible] = useState(false);
   const statusUnderlap = useSharedValue(0);
   const statusBlurStyle = useAnimatedStyle(() => ({opacity: statusUnderlap.value}));
-  const dynamicInfoAccentEnabled = settingsStorage.isDynamicInfoAccentEnabled();
+  const [dynamicInfoAccentEnabled] = useState(() =>
+    settingsStorage.isDynamicInfoAccentEnabled(),
+  );
   const {accent: imageAccent, ready: initialAccentReady} = useInfoAccent({
     poster: route.params.poster,
     background: isMetaLoading ? undefined : meta?.background || info?.image,

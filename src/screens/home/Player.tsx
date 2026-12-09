@@ -452,11 +452,12 @@ type SidebarEpisodeRowProps = {
   isActive: boolean;
   isFocusable: boolean;
   primaryColor: string;
-  onSelect: () => void;
+  onSelect: (episode: EpisodeLink) => void;
 };
 
 const SidebarEpisodeRow = React.memo<SidebarEpisodeRowProps>(
   ({
+    episode,
     index,
     title,
     description,
@@ -565,7 +566,7 @@ const SidebarEpisodeRow = React.memo<SidebarEpisodeRowProps>(
       return (
         <TouchableOpacity
           activeOpacity={0.7}
-          onPress={onSelect}
+          onPress={() => onSelect(episode)}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -591,7 +592,7 @@ const SidebarEpisodeRow = React.memo<SidebarEpisodeRowProps>(
         hasTVPreferredFocus={isFocusable && isActive}
         onFocus={() => setTvFocused(true)}
         onBlur={() => setTvFocused(false)}
-        onPress={onSelect}
+        onPress={() => onSelect(episode)}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -2066,6 +2067,58 @@ const Player = ({route}: Props): React.JSX.Element => {
     route.params?.episodeList,
     route.params?.providerValue,
   ]);
+
+  const handleSidebarSelectEpisode = useCallback(
+    (ep: EpisodeLink) => {
+      const isActive =
+        (activeEpisode?.id && ep?.id && activeEpisode.id === ep.id) ||
+        (activeEpisode?.link && ep?.link && activeEpisode.link === ep.link) ||
+        (activeEpisode?.sourceLink &&
+          ep?.sourceLink &&
+          activeEpisode.sourceLink === ep.sourceLink) ||
+        activeEpisode === ep;
+      if (!isActive) {
+        setActiveEpisode(ep);
+        hasSetInitialAudioRef.current = false;
+        hasSetInitialTextRef.current = false;
+        setShowControls(true);
+      }
+      setShowEpisodeSidebar(false);
+    },
+    [activeEpisode],
+  );
+
+  const renderSidebarEpisode = useCallback(
+    ({item: ep, index}: {item: EpisodeLink; index: number}) => {
+      const isActive =
+        (activeEpisode?.id &&
+          ep?.id &&
+          activeEpisode.id === ep.id) ||
+        (activeEpisode?.link &&
+          ep?.link &&
+          activeEpisode.link === ep.link) ||
+        (activeEpisode?.sourceLink &&
+          ep?.sourceLink &&
+          activeEpisode.sourceLink === ep.sourceLink) ||
+        activeEpisode === ep;
+      return (
+        <SidebarEpisodeRow
+          episode={ep}
+          index={index}
+          title={ep?.title || `Episode ${index + 1}`}
+          description={ep?.description?.trim()}
+          imageUri={getValidImageUri(
+            ep?.image || ep?.poster || (ep as any)?.still_path,
+          )}
+          isActive={isActive}
+          isFocusable={showEpisodeSidebar}
+          primaryColor={primary}
+          onSelect={handleSidebarSelectEpisode}
+        />
+      );
+    },
+    [activeEpisode, showEpisodeSidebar, primary, handleSidebarSelectEpisode],
+  );
 
   const handleVideoEnd = useCallback(() => {
     if (consumeEpisodeEnd()) return;
@@ -4641,6 +4694,8 @@ const Player = ({route}: Props): React.JSX.Element => {
                   <View style={{flex: 1, minHeight: 0, width: '100%'}}>
                   <FlashList
                     data={textTracks}
+                    drawDistance={1200}
+                    getItemType={() => 'subtitle'}
                     ListHeaderComponent={
                       <View>
                         <Text className="mb-2 text-xs font-bold uppercase tracking-wider text-center text-white/70">
@@ -5047,47 +5102,7 @@ const Player = ({route}: Props): React.JSX.Element => {
                     offset: 70 * index,
                     index,
                   })}
-                  renderItem={({item: ep, index}) => {
-                    const isActive =
-                      (activeEpisode?.id &&
-                        ep?.id &&
-                        activeEpisode.id === ep.id) ||
-                      (activeEpisode?.link &&
-                        ep?.link &&
-                        activeEpisode.link === ep.link) ||
-                      (activeEpisode?.sourceLink &&
-                        ep?.sourceLink &&
-                        activeEpisode.sourceLink === ep.sourceLink) ||
-                      activeEpisode === ep;
-                    const epNum = index + 1;
-                    const epTitle = ep?.title || `Episode ${epNum}`;
-                    const epDesc = ep?.description?.trim();
-                    const rawImage =
-                      ep?.image || ep?.poster || (ep as any)?.still_path;
-                    const imageUri = getValidImageUri(rawImage);
-
-                    return (
-                      <SidebarEpisodeRow
-                        episode={ep}
-                        index={index}
-                        title={epTitle}
-                        description={epDesc}
-                        imageUri={imageUri}
-                        isActive={isActive}
-                        isFocusable={showEpisodeSidebar}
-                        primaryColor={primary}
-                        onSelect={() => {
-                          if (!isActive) {
-                            setActiveEpisode(ep);
-                            hasSetInitialAudioRef.current = false;
-                            hasSetInitialTextRef.current = false;
-                            setShowControls(true);
-                          }
-                          setShowEpisodeSidebar(false);
-                        }}
-                      />
-                    );
-                  }}
+                  renderItem={renderSidebarEpisode}
                 />
               </TVFocusGuide>
             </Animated.View>
@@ -5184,7 +5199,7 @@ const SkipButton = ({
           backgroundColor:
             !isTV && focused ? focusColor : 'rgba(18, 18, 22, 0.78)',
           borderColor: focused ? '#FFFFFF' : 'rgba(255, 255, 255, 0.22)',
-          borderWidth: focused ? 2 : 1,
+          borderWidth: 2,
           borderRadius: 24,
           paddingVertical: 8,
           paddingHorizontal: 16,

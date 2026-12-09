@@ -125,6 +125,8 @@ function TitlePreviewOverlay({
                 headers: activePreview.preview.headers,
               }}
               resizeMode="contain"
+              resizeMethod="resize"
+              fadeDuration={0}
               style={StyleSheet.absoluteFill}
               onError={onDismiss}
             />

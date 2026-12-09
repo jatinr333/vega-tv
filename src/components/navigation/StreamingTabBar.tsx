@@ -114,7 +114,7 @@ const StreamingTabButton = ({
                     ? colors.surfaceContainerHighest
                     : 'transparent',
                 borderColor: focused ? focusBorderColor : 'transparent',
-                borderWidth: focused ? 2.5 : 0,
+                borderWidth: 2.5,
                 borderRadius: 16,
                 height: 34,
                 justifyContent: 'center',

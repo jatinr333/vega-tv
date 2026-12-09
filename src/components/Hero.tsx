@@ -821,7 +821,8 @@ const Hero = memo(
                             : 'rgba(255,255,255,0.4)',
                       borderRadius: 3,
                       height: 6,
-                      width: index === activeIndex ? 18 : 6,
+                      width: 18,
+                      transform: [{scaleX: index === activeIndex ? 1 : 0.34}],
                     }}
                   />
                 ) : null,

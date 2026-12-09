@@ -1,5 +1,6 @@
-import {Pressable, ScrollView, View, StyleSheet} from 'react-native';
+import {Pressable, View, StyleSheet} from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import {FlashList} from '@shopify/flash-list';
 import Slider from '../components/Slider';
 import useTitlePreviewStore from '../lib/zustand/titlePreviewStore';
 import ScreenSafeArea from '../components/ui/ScreenSafeArea';
@@ -31,6 +32,12 @@ interface SearchPageData {
   value: string;
   name: string;
 }
+
+const EMPTY_POSTS: SearchPageData['Posts'] = [];
+
+type SearchRow =
+  | {kind: 'data' | 'empty' | 'failed'; item: Pick<SearchPageData, 'name' | 'value'>}
+  | {kind: 'toggle'};
 
 // The selected provider is searched first, the rest in installed order.
 const activeFirst = (providers: ProviderExtension[]) => {
@@ -190,57 +197,99 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
     };
   }, [route.params.filter, installedProviders]);
 
-  const renderSlider = useCallback(
-    (
-      item: Pick<SearchPageData, 'name' | 'value'>,
-      index: number,
-      isEmptyResult: boolean = false,
-    ) => {
-      const loadingState = loading.find(i => i.value === item.value);
-      const posts = isEmptyResult
-        ? emptyResults.find(i => i.providerValue === item.value)?.Posts || []
-        : searchData.find(i => i.providerValue === item.value)?.Posts || [];
+  const EmptyResultsButton = isTV ? TVFocusable : Pressable;
+  const emptyCount = emptyResults.length + failed.length;
 
+  // One virtualized list of provider rows: only rows near the viewport
+  // mount their Sliders, instead of every provider at once.
+  const rows = useMemo<SearchRow[]>(
+    () => [
+      ...searchData.map(
+        (item): SearchRow => ({kind: 'data', item}),
+      ),
+      ...(emptyCount > 0 ? [{kind: 'toggle' as const}] : []),
+      ...(showEmptyResults
+        ? [
+            ...emptyResults.map(
+              (item): SearchRow => ({kind: 'empty', item}),
+            ),
+            // Failed rows have no posts, so Slider shows their error instead.
+            ...failed.map((item): SearchRow => ({kind: 'failed', item})),
+          ]
+        : []),
+    ],
+    [searchData, emptyResults, failed, showEmptyResults, emptyCount],
+  );
+
+  const renderRow = useCallback(
+    ({item: row}: {item: SearchRow}) => {
+      if (row.kind === 'toggle') {
+        return (
+          <EmptyResultsButton accessibilityRole="button"
+            accessibilityLabel={showEmptyResults ? 'Hide empty results' : 'Show empty results'}
+            accessibilityHint="Providers with no results or search errors"
+            accessibilityState={{expanded: showEmptyResults}}
+            onPress={() => setShowEmptyResults(previous => !previous)}
+            style={{minHeight: 48, padding: 14, marginVertical: 12, borderRadius: 16,
+              backgroundColor: colors.surfaceContainer, flexDirection: 'row', alignItems: 'center', gap: 12}}>
+            <AppText role="labelLarge" style={{flex: 1, color: colors.primary}}>
+              {showEmptyResults ? 'Hide empty results' : 'Show empty results'} ({emptyCount})
+            </AppText>
+            <MaterialCommunityIcons name={showEmptyResults ? 'chevron-up' : 'chevron-down'}
+              size={24} color={colors.primary} />
+          </EmptyResultsButton>
+        );
+      }
+      const loadingState = loading.find(i => i.value === row.item.value);
+      const posts =
+        (row.kind === 'data' ? searchData : emptyResults).find(
+          i => i.providerValue === row.item.value,
+        )?.Posts ?? EMPTY_POSTS;
       return (
         <Slider
           isLoading={loadingState?.isLoading || false}
-          key={`${item.value}-${isEmptyResult ? 'empty' : 'data'}`}
-          title={item.name}
+          title={row.item.name}
           posts={posts}
           filter={route.params.filter}
-          providerValue={item.value}
+          providerValue={row.item.value}
           isSearch={true}
           error={loadingState?.error}
           enableHoldPreview
         />
       );
     },
-    [loading, searchData, emptyResults, route.params.filter],
+    [
+      EmptyResultsButton,
+      showEmptyResults,
+      emptyCount,
+      loading,
+      searchData,
+      emptyResults,
+      route.params.filter,
+      colors.surfaceContainer,
+      colors.primary,
+    ],
   );
-
-  const searchSliders = useMemo(
-    () => searchData.map((item, index) => renderSlider(item, index, false)),
-    [searchData, renderSlider],
-  );
-
-  const emptySliders = useMemo(
-    () => emptyResults.map((item, index) => renderSlider(item, index, true)),
-    [emptyResults, renderSlider],
-  );
-
-  // Failed rows have no posts, so Slider shows their error instead.
-  const failedSliders = useMemo(
-    () => failed.map((item, index) => renderSlider(item, index, true)),
-    [failed, renderSlider],
-  );
-
-  const EmptyResultsButton = isTV ? TVFocusable : Pressable;
-  const emptyCount = emptyResults.length + failed.length;
 
   return (
     <ScreenSafeArea className="h-full w-full bg-m3-background">
-      <ScrollView scrollEnabled={!holdPreviewActive} showsVerticalScrollIndicator={false}>
-        <View className="mt-6 px-4 flex flex-row items-center gap-x-3">
+      <TVFocusGuide autoFocus={false} style={{flex: 1}}>
+        <FlashList
+          data={rows}
+          renderItem={renderRow}
+          keyExtractor={row =>
+            row.kind === 'toggle'
+              ? 'toggle-empty'
+              : `${row.kind}-${row.item.value}`
+          }
+          getItemType={row => row.kind}
+          drawDistance={isTV ? 1200 : 400}
+          scrollEnabled={!holdPreviewActive}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{paddingHorizontal: 16}}
+          ListHeaderComponent={
+            <>
+        <View className="mt-6 flex flex-row items-center gap-x-3">
           {isTV ? (
             <TVFocusable
               accessibilityLabel="Go back"
@@ -301,35 +350,16 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
         )}
 
         {isAllLoaded && failed.length > 0 && (
-          <View className="px-4 mt-4">
+          <View className="mt-4">
             <Button variant="tonal" compact onPress={retryFailed}>
               {`Retry failed (${failed.length})`}
             </Button>
           </View>
         )}
-
-        <TVFocusGuide autoFocus={false} style={{paddingHorizontal: 16}}>
-          {searchSliders}
-          {emptyCount > 0 && (
-            <EmptyResultsButton accessibilityRole="button"
-              accessibilityLabel={showEmptyResults ? 'Hide empty results' : 'Show empty results'}
-              accessibilityHint="Providers with no results or search errors"
-              accessibilityState={{expanded: showEmptyResults}}
-              onPress={() => setShowEmptyResults(previous => !previous)}
-              style={{minHeight: 48, padding: 14, marginVertical: 12, borderRadius: 16,
-                backgroundColor: colors.surfaceContainer, flexDirection: 'row', alignItems: 'center', gap: 12}}>
-              <AppText role="labelLarge" style={{flex: 1, color: colors.primary}}>
-                {showEmptyResults ? 'Hide empty results' : 'Show empty results'} ({emptyCount})
-              </AppText>
-              <MaterialCommunityIcons name={showEmptyResults ? 'chevron-up' : 'chevron-down'}
-                size={24} color={colors.primary} />
-            </EmptyResultsButton>
-          )}
-          {showEmptyResults && <>
-            {emptySliders}
-            {failedSliders}
-          </>}
-        </TVFocusGuide>
+            </>
+          }
+          ListFooterComponent={
+            <>
 
         {isAllLoaded && searchData.every(d => !d.Posts || d.Posts.length === 0) && (
           <View className="items-center justify-center py-20 px-8">
@@ -353,7 +383,10 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
           </View>
         )}
         <View style={{height: 64 + floatingTabBarInset}} />
-      </ScrollView>
+            </>
+          }
+        />
+      </TVFocusGuide>
     </ScreenSafeArea>
   );
 };
@@ -372,7 +405,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 16,
-    paddingHorizontal: 16,
     marginTop: 20,
     marginBottom: 8,
   },

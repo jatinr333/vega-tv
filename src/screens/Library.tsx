@@ -742,27 +742,16 @@ const Library = () => {
           </>
         ) : null}
 
-        {visibleItems.length > 0 ? (isTV ? (
-          <ScrollView style={{flex: 1}} showsVerticalScrollIndicator={false}
-            contentContainerStyle={{paddingTop: isSelectionMode ? 14 : 0, paddingBottom: isSelectionMode ? 120 : 50}}>
-            <View style={{flexDirection: 'row', flexWrap: 'wrap', gap: itemSpacing}}>
-              {visibleItems.map((item, index) => (
-                <React.Fragment key={JSON.stringify([item.provider, item.link])}>
-                  {renderLibraryCard({item, index})}
-                </React.Fragment>
-              ))}
-            </View>
-          </ScrollView>
-        ) : (
+        {visibleItems.length > 0 ? (
           <FlatList
             style={{flex: 1, minHeight: 0}}
             key={`library-cols-${numColumns}-${filter}`}
             data={visibleItems}
             renderItem={renderLibraryCard}
             keyExtractor={item => JSON.stringify([item.provider, item.link])}
-            windowSize={isTV ? 21 : 7}
+            windowSize={7}
             maxToRenderPerBatch={isTV ? 10 : 8}
-            initialNumToRender={isTV ? 10 : numColumns * 4}
+            initialNumToRender={isTV ? numColumns * 3 : numColumns * 4}
             numColumns={numColumns}
             columnWrapperStyle={
               numColumns > 1

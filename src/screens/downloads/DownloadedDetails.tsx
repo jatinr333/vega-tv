@@ -7,7 +7,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useFocusEffect} from '@react-navigation/native';
 import {
   BackHandler,
-  ScrollView,
+  FlatList,
   Text,
   View,
   findNodeHandle,
@@ -190,7 +190,7 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
     0,
   );
 
-  const playItem = async (item: DownloadItem) => {
+  const playItem = useCallback(async (item: DownloadItem) => {
     const exists = await downloadOutputExists(item.filePath).catch(() => undefined);
     if (exists === undefined) {
       showAppDialog({title: 'Unable to check download', message: 'The download folder could not be accessed. Check its permission and try again.', actions: [{label: 'OK'}]});
@@ -224,7 +224,7 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
       infoUrl: item.infoUrl || metadata.infoUrl,
       alwaysCast: !isTV && settingsStorage.isAlwaysCastMode(),
     });
-  };
+  }, [items, navigation, group.title, metadata, markMissing]);
 
   // Promise chain instead of try/finally: React Compiler skips any component
   // that contains a finally clause.
@@ -241,6 +241,62 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
     }
   };
 
+  const handleToggleSelection = useCallback((item: DownloadItem) => {
+    setSelectedIds(current => {
+      const next = new Set(current);
+      if (next.has(item.id)) next.delete(item.id);
+      else next.add(item.id);
+      return next;
+    });
+  }, []);
+
+  const handleStartSelection = useCallback(
+    (episode: DownloadItem) => {
+      setSelecting(true);
+      handleToggleSelection(episode);
+    },
+    [handleToggleSelection],
+  );
+
+  const handleDeleteOne = useCallback(
+    (episode: DownloadItem) => setPendingDelete([episode]),
+    [],
+  );
+
+  const handleBeforePlay = useCallback((control: View | null) => {
+    if (!isTV) return;
+    playerReturnFocusRef.current = control;
+    restorePlayerFocusRef.current = true;
+  }, []);
+
+  const renderDownloadedRow = useCallback(
+    ({item}: {item: DownloadItem}) => (
+      <View style={{paddingHorizontal: 20}}>
+        <DownloadedEpisodeRow
+          item={item}
+          isDeleting={!!deletingId}
+          selecting={selecting}
+          selected={selectedIds.has(item.id)}
+          onToggleSelection={handleToggleSelection}
+          onStartSelection={handleStartSelection}
+          onPlay={playItem}
+          onBeforePlay={handleBeforePlay}
+          onDelete={handleDeleteOne}
+        />
+      </View>
+    ),
+    [
+      deletingId,
+      selecting,
+      selectedIds,
+      handleToggleSelection,
+      handleStartSelection,
+      playItem,
+      handleBeforePlay,
+      handleDeleteOne,
+    ],
+  );
+
   const backgroundImage =
     metadata.background ||
     metadata.poster ||
@@ -250,7 +306,31 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
   return (
     <TVFocusGuide autoFocus={true} trapFocusRight={true} style={{flex: 1, backgroundColor: colors.background}}>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{paddingBottom: selecting ? 120 : 0}}>
+      <FlatList
+        data={items}
+        keyExtractor={item => item.id}
+        renderItem={renderDownloadedRow}
+        windowSize={7}
+        initialNumToRender={10}
+        maxToRenderPerBatch={8}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{paddingBottom: selecting ? 120 : 0}}
+        ListEmptyComponent={
+          isValidating ? (
+            <View style={{paddingHorizontal: 20}}>
+              <EpisodeListSkeleton downloaded />
+            </View>
+          ) : searchText ? (
+            <Text
+              className="my-4 px-5 text-center text-sm"
+              style={{color: colors.onSurfaceVariant}}>
+              No downloaded episodes found for "{searchText}"
+            </Text>
+          ) : null
+        }
+        ListFooterComponent={<View className="h-16" />}
+        ListHeaderComponent={
+          <>
         <DetailsHero
           title={group.title}
           backgroundImage={backgroundImage}
@@ -311,37 +391,10 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
             style={{color: colors.onBackground}}>
             Ready to watch
           </Text>
-          {!isValidating && items.length === 0 && searchText ? (
-            <Text
-              className="my-4 text-center text-sm"
-              style={{color: colors.onSurfaceVariant}}>
-              No downloaded episodes found for "{searchText}"
-            </Text>
-          ) : null}
-
-          {isValidating ? (
-            <EpisodeListSkeleton downloaded />
-          ) : items.map(item => (
-            <DownloadedEpisodeRow
-              key={item.id}
-              item={item}
-              isDeleting={!!deletingId}
-              selecting={selecting}
-              selected={selectedIds.has(item.id)}
-              onToggleSelection={toggleSelection}
-              onStartSelection={episode => {setSelecting(true); toggleSelection(episode);}}
-              onPlay={playItem}
-              onBeforePlay={control => {
-                if (!isTV) return;
-                playerReturnFocusRef.current = control;
-                restorePlayerFocusRef.current = true;
-              }}
-              onDelete={episode => setPendingDelete([episode])}
-            />
-          ))}
-        </View>
-        <View className="h-16" />
-      </ScrollView>
+          </View>
+          </>
+        }
+      />
       {selecting && <ManagedEpisodeSelectionBar count={selectedIds.size} busy={!!deletingId} allSelected={items.length > 0 && items.every(item => selectedIds.has(item.id))} onDone={exitSelection}
         onSelectAll={() => setSelectedIds(current => {const next = new Set(current); const all = items.every(item => next.has(item.id)); for (const item of items) {if (all) next.delete(item.id); else next.add(item.id);} return next;})}
         onInvertSelection={() => setSelectedIds(current => {const next = new Set(current); for (const item of items) {if (next.has(item.id)) next.delete(item.id); else next.add(item.id);} return next;})}

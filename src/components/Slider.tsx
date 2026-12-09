@@ -160,7 +160,7 @@ const Slider = ({
     endUIInteraction(interactionKey + ":momentum");
   }, [interactionKey]);
   useLayoutEffect(() => {
-    if (isTV || !scrollKey || isLoading) return;
+    if (!scrollKey || isLoading) return;
     setSelected('');
     pendingOffset.current = rowOffsets.get(scrollKey) ?? 0;
     listRef.current?.scrollToOffset({
@@ -360,7 +360,7 @@ const Slider = ({
           onMomentumScrollEnd={() => endUIInteraction(interactionKey + ":momentum")}
           onContentSizeChange={restoreOffset}
           onScroll={
-            isTV || !scrollKey
+            !scrollKey
               ? undefined
               : event => {
                   if (pendingOffset.current === undefined)
@@ -370,7 +370,6 @@ const Slider = ({
           scrollEventThrottle={100}
           showsHorizontalScrollIndicator={false}
           data={uniquePosts}
-          extraData={isSelected}
           horizontal
           style={{overflow: 'visible'}}
           contentContainerStyle={{
@@ -383,9 +382,10 @@ const Slider = ({
           keyExtractor={keyExtractor}
           initialNumToRender={skeletonCount}
           maxToRenderPerBatch={isTV ? 8 : 4}
-          // Phones keep one screen of posters on each side to bound provider
-          // rebinding work. TV keeps two for held D-pad navigation.
-          windowSize={isTV ? 5 : 3}
+          // One screen of posters on each side: D-pad moves step one card
+          // at a time, so this keeps targets mounted without compositing
+          // five screens per row.
+          windowSize={3}
           removeClippedSubviews={false}
           ListFooterComponent={
             !isLoading && error ? (

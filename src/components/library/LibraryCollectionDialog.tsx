@@ -28,7 +28,7 @@ import useLocalContentStore from '../../lib/zustand/localContentStore';
 import {localContentId, localLibraryItem} from '../../lib/localContent/library';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {readableOnColor} from '../../theme/seeds';
-import {TVFocusable} from '../tv';
+import {TVFocusable, TVFocusGuide} from '../tv';
 import AppText from '../ui/Text';
 import LibraryIcon from './LibraryIcon';
 
@@ -645,7 +645,11 @@ const LibraryCollectionDialog = ({
             }
           }}
         />
-        <View
+        <TVFocusGuide
+          trapFocusUp
+          trapFocusDown
+          trapFocusLeft
+          trapFocusRight
           style={{
             backgroundColor: colors.surfaceContainerHigh,
             borderColor: colors.outlineVariant,
@@ -656,7 +660,7 @@ const LibraryCollectionDialog = ({
             width: dialogWidth,
           }}>
           {view === 'pick' ? renderPicker() : renderEditor()}
-        </View>
+        </TVFocusGuide>
       </View>
     </Modal>
   );

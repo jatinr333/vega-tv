@@ -48,6 +48,7 @@ const ProviderIcon = ({
           style={{height: '100%', width: '100%'}}
           resizeMode="cover"
           resizeMethod="resize"
+          fadeDuration={0}
           onError={() => setFailed(true)}
           accessibilityIgnoresInvertColors
         />
@@ -65,4 +66,4 @@ const ProviderIcon = ({
   );
 };
 
-export default ProviderIcon;
+export default React.memo(ProviderIcon);

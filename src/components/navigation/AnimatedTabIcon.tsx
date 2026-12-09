@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import {FilledTabIcon, OutlineTabIcon} from './AnimatedTabIconParts';
+import {isTV} from '../../lib/tv/constants';
 
 const AnimatedG = Animated.createAnimatedComponent(G);
 
@@ -39,7 +40,9 @@ export const AnimatedTabIcon = React.memo(function AnimatedTabIcon({
     if (active && !wasActive.current) {
       progress.value = 0;
       progress.value = withTiming(1, {
-        duration: 650,
+        // On TV this fires on every rail focus traversal; a long stroke
+        // draw makes focus movement feel like it's lagging behind the remote.
+        duration: isTV ? 220 : 650,
         easing: Easing.inOut(Easing.cubic),
       });
     } else {
