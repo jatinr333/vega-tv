@@ -140,8 +140,14 @@ const TVDropdownField = <T,>({
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={() => setExpanded(false)}
+            focusable={false}
           />
-          <TVFocusGuide autoFocus={true} trapFocusRight={true}>
+          <TVFocusGuide
+            autoFocus={true}
+            trapFocusRight={true}
+            trapFocusLeft={true}
+            trapFocusUp={true}
+            trapFocusDown={true}>
             <View
               style={{
                 width: '90%',

@@ -135,9 +135,14 @@ const InfoStoryModal = ({
   useEffect(() => {
     if (visible) {
       setPageIndex(0);
+      setHasNestedFocus(false);
       scrollOffsets.current = {};
     }
   }, [visible]);
+
+  // True while any element inside the modal (page content or story controls)
+  // owns D-pad focus. Page-turn arrows must not fight native focus movement.
+  const [hasNestedFocus, setHasNestedFocus] = useState(false);
 
   const goToPage = useCallback(
     (nextIndex: number) => {
@@ -162,31 +167,25 @@ const InfoStoryModal = ({
         }
 
         const eventType = evt?.eventType;
-        if (eventType === 'left') {
-          if (pageIndex > 0) {
-            goToPage(pageIndex - 1);
-          }
-        } else if (eventType === 'right') {
-          if (pageIndex < pages.length - 1) {
+        if (eventType === 'left' || eventType === 'right') {
+          // While a page element or the story controls own focus, arrows
+          // move focus natively. Page turns happen from the no-focus state
+          // or via the prev/next story control buttons.
+          if (hasNestedFocus) return;
+          if (eventType === 'left') {
+            if (pageIndex > 0) {
+              goToPage(pageIndex - 1);
+            }
+          } else if (pageIndex < pages.length - 1) {
             goToPage(pageIndex + 1);
           }
         } else if (eventType === 'back' || eventType === 'menu') {
           onClose();
-        } else if (eventType === 'up') {
-          const currentY = scrollOffsets.current[pageIndex] || 0;
-          scrollRefs.current[pageIndex]?.scrollTo({
-            y: Math.max(0, currentY - 220),
-            animated: true,
-          });
-        } else if (eventType === 'down') {
-          const currentY = scrollOffsets.current[pageIndex] || 0;
-          scrollRefs.current[pageIndex]?.scrollTo({
-            y: currentY + 220,
-            animated: true,
-          });
         }
+        // Up/down are intentionally not hijacked: native focus movement
+        // scrolls the page ScrollView to the newly focused element.
       },
-      [goToPage, onClose, pageIndex, pages.length, visible],
+      [goToPage, onClose, pageIndex, pages.length, visible, hasNestedFocus],
     ),
     visible,
   );
@@ -266,9 +265,11 @@ const InfoStoryModal = ({
   };
 
   const modalContent = (
-    <TVFocusGuide autoFocus={true} style={{ flex: 1 }}>
+    <TVFocusGuide autoFocus={true} trapFocusUp trapFocusDown style={{ flex: 1 }}>
       <SafeAreaView
           edges={['top', 'bottom']}
+          onFocusCapture={() => setHasNestedFocus(true)}
+          onBlurCapture={() => setHasNestedFocus(false)}
           onTouchCancel={
             isTV
               ? undefined

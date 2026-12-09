@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   View,
-  Button,
   Text,
   ScrollView,
   Dimensions,
@@ -170,7 +169,20 @@ ${errorInfo?.componentStack || 'Not available'}
             <Text style={{color: 'white', fontSize: 20, marginBottom: 16}}>
               Vega couldn’t open this time.
             </Text>
-            <Button title="Try again" onPress={this.resetError} />
+            <TVTouchable
+              onPress={this.resetError}
+              hasTVPreferredFocus={true}
+              style={{
+                alignSelf: 'flex-start',
+                backgroundColor: '#2A2A2E',
+                borderRadius: 10,
+                paddingHorizontal: 20,
+                paddingVertical: 12,
+              }}>
+              <Text style={{color: 'white', fontSize: 16, fontWeight: '600'}}>
+                Try again
+              </Text>
+            </TVTouchable>
           </View>
         );
       }

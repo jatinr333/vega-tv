@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import Text from '../../../components/ui/Text';
-import {TVFocusable} from '../../../components/tv';
+import {TVFocusable, TVFocusGuide} from '../../../components/tv';
 import {socialLinks} from '../../../lib/constants';
 import {useM3Colors} from '../../../theme/M3PaletteContext';
 import {readableOnColor} from '../../../theme/seeds';
@@ -189,7 +189,11 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
             }
           }}
         />
-        <View
+        <TVFocusGuide
+          trapFocusUp
+          trapFocusDown
+          trapFocusLeft
+          trapFocusRight
           style={{
             backgroundColor: colors.surfaceContainerHigh,
             borderRadius: 28,
@@ -206,7 +210,6 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
               Add Source
             </Text>
             <TVFocusable
-              hasTVPreferredFocus={isTV}
               accessibilityRole="button"
               accessibilityLabel="Close add source dialog"
               onPress={handleClose}
@@ -230,6 +233,41 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
           <Text className="text-sm font-medium" style={{color: colors.onSurface}}>
             Enter an author name, repo URL or manifest URL.
           </Text>
+          {isTV ? (
+            <>
+              <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 4}}>
+                <Text className="text-sm" style={{color: colors.onSurfaceVariant, lineHeight: 20}}>
+                  How to create provider{' '}
+                </Text>
+                <TVFocusable
+                  accessibilityRole="button"
+                  accessibilityLabel="How to create a provider"
+                  onPress={() => Linking.openURL(socialLinks.github + '#vega-app')}
+                  borderRadius={6}
+                  focusScale={1.08}
+                  style={{paddingHorizontal: 4, paddingVertical: 2}}>
+                  <Text style={{color: '#38BDF8', fontSize: 14, lineHeight: 20}}>here</Text>
+                </TVFocusable>
+              </View>
+              {!isPlayStore && (
+                <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 4}}>
+                  <Text className="text-sm" style={{color: colors.onSurfaceVariant, lineHeight: 20}}>
+                    or join Discord for support{' '}
+                  </Text>
+                  <TVFocusable
+                    accessibilityRole="button"
+                    accessibilityLabel="Join Discord for support"
+                    onPress={() => Linking.openURL(socialLinks.discord)}
+                    borderRadius={6}
+                    focusScale={1.08}
+                    style={{paddingHorizontal: 4, paddingVertical: 2}}>
+                    <Text style={{color: '#38BDF8', fontSize: 14, lineHeight: 20}}>Discord</Text>
+                  </TVFocusable>
+                </View>
+              )}
+            </>
+          ) : (
+            <>
           <Text
             className="text-sm mt-[4px]"
             style={{color: colors.onSurfaceVariant, lineHeight: 20}}>
@@ -254,9 +292,12 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
               </Text>
             </Text>
           )}
+            </>
+          )}
           <TextInput
             key={`source-${inputResetKey}`}
             focusable={true}
+            hasTVPreferredFocus={isTV}
             onFocus={() => setIsInputFocused(true)}
             onBlur={() => setIsInputFocused(false)}
             style={{
@@ -416,7 +457,7 @@ export const AddSourceModal: React.FC<AddSourceModalProps> = ({
               </Text>
             </TVFocusable>
           </View>
-        </View>
+        </TVFocusGuide>
       </KeyboardAvoidingView>
     </Modal>
   );

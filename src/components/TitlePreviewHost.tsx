@@ -32,6 +32,7 @@ function TitlePreviewOverlay({
   const [aspectRatio, setAspectRatio] = useState(DEFAULT_PREVIEW_ASPECT_RATIO);
   const [duration, setDuration] = useState(0);
   const [position, setPosition] = useState(0);
+  const [seekFocused, setSeekFocused] = useState(false);
   const videoRef = useRef<VideoRef>(null);
   const seekWidth = useRef(0);
   const isScrubbing = useRef(false);
@@ -218,6 +219,14 @@ function TitlePreviewOverlay({
           {!activePreview.dismissOnRelease && effectiveMediaType === 'video' && duration > 0 ? (
             <View
               accessible
+              focusable={isTV}
+              onFocus={() => setSeekFocused(true)}
+              onBlur={() => setSeekFocused(false)}
+              onKeyDown={event => {
+                const key = event.nativeEvent.key.toLowerCase();
+                if (key.includes('left')) seek(position - 5);
+                else if (key.includes('right')) seek(position + 5);
+              }}
               accessibilityRole="adjustable"
               accessibilityLabel="Preview position"
               accessibilityValue={{min: 0, max: Math.ceil(duration), now: Math.floor(Math.min(position, duration))}}
@@ -235,7 +244,10 @@ function TitlePreviewOverlay({
                 seek(timeAt(nativeEvent.locationX));
               }}
               onResponderTerminate={() => {isScrubbing.current = false;}}
-              style={{position: 'absolute', left: 14, right: 14, bottom: 0, height: 36, justifyContent: 'center'}}>
+              style={[
+                {position: 'absolute', left: 14, right: 14, bottom: 0, height: 36, justifyContent: 'center', paddingHorizontal: 6, borderRadius: 8},
+                seekFocused && {borderWidth: 2, borderColor: '#FFFFFF'},
+              ]}>
               <View pointerEvents="none" style={{height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.45)'}}>
                 <View style={{width: `${Math.min(100, position / duration * 100)}%`, height: 3, borderRadius: 2, backgroundColor: '#FFFFFF'}} />
               </View>

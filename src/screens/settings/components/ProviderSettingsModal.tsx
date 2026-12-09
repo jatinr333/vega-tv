@@ -41,6 +41,7 @@ export const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
   const [runningAction, setRunningAction] = useState<string | null>(null);
   const actionBusy = React.useRef(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [focusedFieldKey, setFocusedFieldKey] = useState<string | null>(null);
   // Plain Animated values, reset on every open. Reanimated entering animations
   // inside this Modal stopped partway on the second open, leaving the sheet
   // pushed down with its buttons off screen.
@@ -268,16 +269,18 @@ export const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
     </TVFocusable>
   );
 
-  const inputStyle = {
+  const inputStyle = (focused: boolean) => ({
     backgroundColor: colors.surfaceContainer,
+    borderColor: focused ? colors.primary : colors.outlineVariant,
     borderRadius: 14,
+    borderWidth: focused ? 2 : 1,
     color: colors.onSurface,
     fontSize: 15,
     marginHorizontal: 16,
     marginBottom: 16,
     marginTop: 4,
     paddingHorizontal: 14,
-  };
+  });
 
   const renderField = (field: SettingsField, fieldIndex: number) => {
     const currentValue = values[field.key];
@@ -419,7 +422,10 @@ export const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
             }}
             keyboardType="numeric"
             selectionColor={colors.primary}
-            style={{ ...inputStyle, height: 48 }}
+            focusable={true}
+            onFocus={() => setFocusedFieldKey(field.key)}
+            onBlur={() => setFocusedFieldKey(null)}
+            style={{ ...inputStyle(focusedFieldKey === field.key), height: 48 }}
           />
         </>
       );
@@ -436,8 +442,11 @@ export const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
           placeholderTextColor={colors.onSurfaceVariant}
           selectionColor={colors.primary}
           multiline={true}
+          focusable={true}
+          onFocus={() => setFocusedFieldKey(field.key)}
+          onBlur={() => setFocusedFieldKey(null)}
           style={{
-            ...inputStyle,
+            ...inputStyle(focusedFieldKey === field.key),
             maxHeight: 110,
             minHeight: 48,
             paddingVertical: 12,

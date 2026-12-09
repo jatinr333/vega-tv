@@ -11,7 +11,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Text from '../ui/Text';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isTV} from '../../lib/tv';
-import {TVFocusable} from '../tv';
+import {TVFocusable, TVFocusGuide} from '../tv';
 
 interface SeasonSearchSortBarProps {
   searchText: string;
@@ -79,15 +79,14 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
                 {searchText || 'Find episode'}
               </Text>
               {searchText ? (
-                <TouchableOpacity
-                  onPress={() => setSearchText('')}
-                  hitSlop={{top: 8, bottom: 8, left: 8, right: 8}}>
-                  <MaterialCommunityIcons
-                    name="close-circle"
-                    size={20}
-                    color={colors.onSurfaceVariant}
-                  />
-                </TouchableOpacity>
+                // Visual affordance only on TV: a nested touchable inside
+                // this TVFocusable is not a D-pad stop (the search modal
+                // has a Clear Filter button).
+                <MaterialCommunityIcons
+                  name="close-circle"
+                  size={20}
+                  color={colors.onSurfaceVariant}
+                />
               ) : null}
             </View>
           )}
@@ -187,7 +186,11 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
           animationType="fade"
           onRequestClose={() => setShowTVSearchModal(false)}>
           <View style={styles.tvModalBackdrop}>
-            <View
+            <TVFocusGuide
+              trapFocusUp
+              trapFocusDown
+              trapFocusLeft
+              trapFocusRight
               style={[
                 styles.tvModalCard,
                 {
@@ -218,7 +221,7 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
                   color={focusBorderColor}
                 />
                 <TextInput
-                  autoFocus
+                  hasTVPreferredFocus
                   placeholder="Type episode name or number..."
                   placeholderTextColor={colors.onSurfaceVariant}
                   selectionColor={focusBorderColor}
@@ -234,13 +237,19 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
                   }}
                 />
                 {searchText ? (
-                  <TouchableOpacity onPress={() => setSearchText('')}>
+                  <TVFocusable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear filter text"
+                    onPress={() => setSearchText('')}
+                    borderRadius={999}
+                    focusScale={1.1}
+                    style={{padding: 4}}>
                     <MaterialCommunityIcons
                       name="close-circle"
                       size={22}
                       color={colors.onSurfaceVariant}
                     />
-                  </TouchableOpacity>
+                  </TVFocusable>
                 ) : null}
               </View>
               <View style={styles.tvModalActions}>
@@ -267,7 +276,6 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
                   </TVFocusable>
                 ) : null}
                 <TVFocusable
-                  hasTVPreferredFocus={true}
                   onPress={() => setShowTVSearchModal(false)}
                   borderRadius={12}
                   focusBorderColor={focusBorderColor}
@@ -285,7 +293,7 @@ export const SeasonSearchSortBar: React.FC<SeasonSearchSortBarProps> = ({
                   </Text>
                 </TVFocusable>
               </View>
-            </View>
+            </TVFocusGuide>
           </View>
         </Modal>
       )}

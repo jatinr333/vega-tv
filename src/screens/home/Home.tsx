@@ -43,6 +43,7 @@ import {HomeStackParamList} from '../../App';
 import {Drawer} from 'react-native-drawer-layout';
 import {Post} from '../../lib/providers/types';
 import Tutorial from '../../components/Touturial';
+import {TVFocusable} from '../../components/tv';
 import {QueryErrorBoundary} from '../../components/ErrorBoundary';
 import {StatusBar} from 'expo-status-bar';
 import AppText from '../../components/ui/Text';
@@ -72,9 +73,10 @@ const EMPTY_HOME_DATA: HomePageData[] = [];
 
 const homeRowKey = (row: HomeRow) => row.key;
 
-// Phones share structural recycling types; TV retains its focus/scroll policy.
-const homeRowType = (row: HomeRow) =>
-  isTV ? row.key : row.isLoading ? 'loading' : 'catalog';
+// Share structural recycling types so rows reuse cells instead of mounting
+// a fresh pool per row. Scroll-position restore on recycle is handled by
+// Slider (scrollKey), so sharing types does not lose per-row offsets.
+const homeRowType = (row: HomeRow) => (row.isLoading ? 'loading' : 'catalog');
 
 // TV focus can only move to rows that are mounted. Keep about two rows ahead
 // ready so fast D-pad presses do not run past the rendered content.
@@ -340,11 +342,65 @@ const Home = ({}: Props) => {
         <AppText
           role="bodyMedium"
           className="mt-1 text-center text-m3-on-error-container">
-          Pull to refresh and try again
+          {isTV ? 'Press Try again to reload' : 'Pull to refresh and try again'}
         </AppText>
+        {isTV && (
+          <TVFocusable
+            hasTVPreferredFocus
+            onPress={handleRefresh}
+            borderRadius={999}
+            style={{
+              marginTop: 16,
+              paddingHorizontal: 24,
+              paddingVertical: 10,
+              borderRadius: 999,
+              backgroundColor: 'rgba(255,255,255,0.16)',
+            }}>
+            <AppText
+              role="bodyMedium"
+              className="font-bold text-m3-on-error-container">
+              Try again
+            </AppText>
+          </TVFocusable>
+        )}
       </View>
     );
-  }, [error, isLoading, homeData.length]);
+  }, [error, isLoading, homeData.length, handleRefresh]);
+
+  // Keep header/footer element identities stable: fresh JSX here reconciles
+  // the Hero + ContinueWatching subtrees on every scroll-driven re-render.
+  const listHeader = useMemo(
+    () => (
+      <>
+        <HeroOptimized
+          externalControls={pinned}
+          isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
+          isVisible={heroVisible && !searchOpen}
+          onOpenDrawer={openDrawer}
+        />
+        {showContinueWatching && <ContinueWatching />}
+      </>
+    ),
+    [
+      pinned,
+      isDrawerOpen,
+      drawerSceneActive,
+      heroVisible,
+      searchOpen,
+      showContinueWatching,
+      openDrawer,
+    ],
+  );
+
+  const listFooter = useMemo(
+    () => (
+      <View className="pb-8">
+        {errorComponent}
+        <View className="h-8" />
+      </View>
+    ),
+    [errorComponent],
+  );
 
   const topIconColor = lightSurface && !isAtTop ? colors.onBackground : '#fff';
 
@@ -440,7 +496,7 @@ const Home = ({}: Props) => {
               keyExtractor={homeRowKey}
               getItemType={homeRowType}
               drawDistance={HOME_DRAW_DISTANCE}
-              maxItemsInRecyclePool={isTV ? undefined : 4}
+              maxItemsInRecyclePool={isTV ? 8 : 4}
               onScrollBeginDrag={() => beginUIInteraction('home-scroll')}
               onScrollEndDrag={() => endUIInteraction('home-scroll')}
               onMomentumScrollBegin={() => beginUIInteraction('home-momentum')}
@@ -448,7 +504,6 @@ const Home = ({}: Props) => {
               onScroll={handleScroll}
               scrollEventThrottle={16}
               showsVerticalScrollIndicator={false}
-              style={{backgroundColor: 'transparent'}}
               contentContainerStyle={{paddingBottom: isTV ? 120 : 32 + floatingTabBarInset}}
               refreshControl={
                 <RefreshControl
@@ -461,23 +516,8 @@ const Home = ({}: Props) => {
                   enabled={isAtTop || manualRefreshing}
                 />
               }
-              ListHeaderComponent={
-                <>
-                  <HeroOptimized
-                    externalControls={pinned}
-                    isDrawerOpen={isTV ? isDrawerOpen : drawerSceneActive}
-                    isVisible={heroVisible && !searchOpen}
-                    onOpenDrawer={openDrawer}
-                  />
-                  {showContinueWatching && <ContinueWatching />}
-                </>
-              }
-              ListFooterComponent={
-                <View className="pb-8">
-                  {errorComponent}
-                  <View className="h-8" />
-                </View>
-              }
+              ListHeaderComponent={listHeader}
+              ListFooterComponent={listFooter}
             />
             {pinned && (
               <View pointerEvents="box-none" style={{position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top + 6, paddingBottom: 10}}>

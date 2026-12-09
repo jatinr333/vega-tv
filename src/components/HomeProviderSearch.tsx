@@ -8,7 +8,7 @@ import type {HomeStackParamList} from '../App';
 import {useBrowsingProvider} from '../lib/hooks/useVisibleProviders';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {isTV} from '../lib/tv';
-import {TVFocusable} from './tv';
+import {TVFocusable, TVFocusGuide} from './tv';
 import {
   fetchIMDbSuggestions,
   type IMDbSuggestion,
@@ -25,7 +25,9 @@ export default function HomeProviderSearch({searchActive, setSearchActive}: {sea
   const [suggestions, setSuggestions] = useState<IMDbSuggestion[]>([]);
   const searchFieldRef = useRef<SearchFieldRef>(null);
   useEffect(() => {
-    if (!searchActive) {
+    // On TV the SearchField's own preferred-focus handling claims focus;
+    // calling .focus() here races it (and the close button's preferred focus).
+    if (!searchActive || isTV) {
       return;
     }
     const frame = requestAnimationFrame(() =>
@@ -122,6 +124,12 @@ export default function HomeProviderSearch({searchActive, setSearchActive}: {sea
       <SafeAreaView
         style={{flex: 1, backgroundColor: colors.background}}
         edges={['top', 'left', 'right']}>
+        <TVFocusGuide
+          trapFocusUp
+          trapFocusDown
+          trapFocusLeft
+          trapFocusRight
+          style={{flex: 1}}>
         <View
           style={{
             flexDirection: 'row',
@@ -135,7 +143,6 @@ export default function HomeProviderSearch({searchActive, setSearchActive}: {sea
             <TVFocusable
               accessibilityLabel="Close search"
               accessibilityRole="button"
-              hasTVPreferredFocus={true}
               borderRadius={22}
               focusScale={1.1}
               onPress={() => {
@@ -230,6 +237,7 @@ export default function HomeProviderSearch({searchActive, setSearchActive}: {sea
             onFillSuggestion={handleFillSuggestion}
           />
         </View>
+        </TVFocusGuide>
       </SafeAreaView>
     </Modal>
   );

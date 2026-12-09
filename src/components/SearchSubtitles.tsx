@@ -23,7 +23,7 @@ import DropdownField from './ui/DropdownField';
 import AppText from './ui/Text';
 import {useM3Colors} from '../theme/M3PaletteContext';
 import {isTV} from '../lib/tv';
-import {TVFocusable} from './tv';
+import {TVFocusable, TVFocusGuide} from './tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 import PlayerMenuRow from './PlayerMenuRow';
 
@@ -282,7 +282,11 @@ const SearchSubtitles = ({
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={{flex: 1}}>
-          <View
+          <TVFocusGuide
+            trapFocusUp
+            trapFocusDown
+            trapFocusLeft
+            trapFocusRight
             style={{flex: 1, alignSelf: 'center', width: '100%', maxWidth: 1120, paddingHorizontal: 16, minWidth: 0}}>
             <View className="flex-row items-center py-3">
               <Pressable
@@ -537,7 +541,7 @@ const SearchSubtitles = ({
               )}
             </View>
             </ScrollView>
-          </View>
+          </TVFocusGuide>
           </KeyboardAvoidingView>
         </SafeAreaView>
       </Modal>

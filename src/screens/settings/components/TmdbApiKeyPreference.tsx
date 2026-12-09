@@ -21,6 +21,7 @@ const TmdbApiKeyPreference = ({draft}: {draft?: {
   const inputKey = draft?.inputKey ?? localInputKey;
   const setInputKey = draft?.setInputKey ?? setLocalInputKey;
   const [showKey, setShowKey] = useState(false);
+  const [keyFocused, setKeyFocused] = useState(false);
 
   // Sync state from storage whenever screen gains focus
   useFocusEffect(
@@ -83,9 +84,13 @@ const TmdbApiKeyPreference = ({draft}: {draft?: {
           style={{
             alignItems: 'center',
             backgroundColor: colors.surfaceContainerHighest,
-            borderColor: savedKey ? colors.primary : colors.outlineVariant,
+            borderColor: keyFocused
+              ? colors.primary
+              : savedKey
+                ? colors.primary
+                : colors.outlineVariant,
             borderRadius: 18,
-            borderWidth: 1,
+            borderWidth: keyFocused ? 2 : 1,
             flexDirection: 'row',
             marginTop: 16,
           }}>
@@ -94,7 +99,11 @@ const TmdbApiKeyPreference = ({draft}: {draft?: {
             autoCapitalize="none"
             autoCorrect={false}
             importantForAutofill="no"
-            onBlur={handleBlur}
+            onFocus={() => setKeyFocused(true)}
+            onBlur={() => {
+              setKeyFocused(false);
+              handleBlur();
+            }}
             onChangeText={setInputKey}
             onSubmitEditing={() => saveKey()}
             placeholder="Enter TMDB API v3 key"

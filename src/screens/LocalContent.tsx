@@ -323,7 +323,8 @@ export default function LocalContent({
 }: NativeStackScreenProps<WatchListStackParamList, 'LocalContent'>) {
   const colors = useM3Colors();
   const insets = useSafeAreaInsets();
-  const GuideContainer = isTV ? TVFocusable : View;
+  // Static instructions only: a TVFocusable here would be a dead D-pad stop.
+  const GuideContainer = View;
   const [review, setReview] = useState<LocalTitle[]>([]);
   const [index, setIndex] = useState(0);
   const [bulkImport, setBulkImport] = useState(false);

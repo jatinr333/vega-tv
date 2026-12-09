@@ -52,6 +52,32 @@ function DetailSection({
   return (
     <View style={styles.section}>
       {collapsible ? (
+        isTV ? (
+          <TVFocusable
+            registerScreenFocus={false}
+            accessibilityRole="button"
+            accessibilityState={{expanded}}
+            accessibilityLabel={`${expanded ? 'Hide' : 'Show'} ${title}`}
+            onPress={onToggleExpand}
+            focusBorderColor={accentColor}
+            borderRadius={10}
+            style={styles.collapsibleHeader}>
+            <Text
+              style={[styles.sectionTitle, isError && styles.sectionTitleError]}>
+              {title}
+            </Text>
+            <View style={styles.collapsibleToggle}>
+              <Text style={[styles.collapsibleToggleText, {color: accentColor}]}>
+                {expanded ? 'Hide' : 'Show'}
+              </Text>
+              <MaterialIcons
+                name={expanded ? 'expand-less' : 'chevron-right'}
+                size={16}
+                color={accentColor}
+              />
+            </View>
+          </TVFocusable>
+        ) : (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{expanded}}
@@ -79,6 +105,7 @@ function DetailSection({
             </View>
           )}
         </Pressable>
+        )
       ) : (
         <Text
           style={[styles.sectionTitle, isError && styles.sectionTitleError]}>
@@ -93,6 +120,47 @@ function DetailSection({
           ]}>
           {rows.map((row, index) => {
             const isRowCopied = copiedRowLabel === row.label;
+            const rowContent = (
+              <>
+                <Text style={styles.rowLabel}>{row.label}</Text>
+                <View style={styles.rowValueWrap}>
+                  <Text
+                    style={[
+                      styles.rowValue,
+                      isRowCopied && {color: accentColor},
+                    ]}
+                    numberOfLines={2}>
+                    {isRowCopied ? 'Copied' : row.value}
+                  </Text>
+                  <MaterialIcons
+                    name={isRowCopied ? 'check' : 'content-copy'}
+                    size={12}
+                    color={
+                      isRowCopied ? accentColor : 'rgba(255, 255, 255, 0.36)'
+                    }
+                  />
+                </View>
+              </>
+            );
+            if (isTV) {
+              return (
+                <TVFocusable
+                  key={row.label}
+                  registerScreenFocus={false}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Copy ${row.label}`}
+                  onPress={() => onCopyRow(row)}
+                  focusBorderColor={accentColor}
+                  focusScale={1}
+                  borderRadius={10}
+                  style={[
+                    styles.row,
+                    index < rows.length - 1 && styles.rowDivider,
+                  ]}>
+                  {rowContent}
+                </TVFocusable>
+              );
+            }
             return (
               <Pressable
                 key={row.label}
@@ -106,24 +174,7 @@ function DetailSection({
                       index < rows.length - 1 && styles.rowDivider,
                       pressed && styles.pressed,
                     ]}>
-                    <Text style={styles.rowLabel}>{row.label}</Text>
-                    <View style={styles.rowValueWrap}>
-                      <Text
-                        style={[
-                          styles.rowValue,
-                          isRowCopied && {color: accentColor},
-                        ]}
-                        numberOfLines={2}>
-                        {isRowCopied ? 'Copied' : row.value}
-                      </Text>
-                      <MaterialIcons
-                        name={isRowCopied ? 'check' : 'content-copy'}
-                        size={12}
-                        color={
-                          isRowCopied ? accentColor : 'rgba(255, 255, 255, 0.36)'
-                        }
-                      />
-                    </View>
+                    {rowContent}
                   </View>
                 )}
               </Pressable>
@@ -300,6 +351,29 @@ export default function PlaybackDetailsModal({
 
           <View style={styles.footer}>
             <View style={styles.footerSlot}>
+              {isTV ? (
+                <TVFocusable
+                  registerScreenFocus={false}
+                  accessibilityRole="button"
+                  accessibilityLabel={copied ? 'Copied report' : 'Copy report'}
+                  onPress={handleCopy}
+                  focusBorderColor={accentColor}
+                  borderRadius={12}
+                  style={[styles.footerAction, styles.secondaryAction]}>
+                  <MaterialIcons
+                    name={copied ? 'check' : 'content-copy'}
+                    size={15}
+                    color={copied ? accentColor : '#FFFFFF'}
+                  />
+                  <Text
+                    style={[
+                      styles.secondaryActionText,
+                      copied && {color: accentColor},
+                    ]}>
+                    {copied ? 'Copied' : 'Copy'}
+                  </Text>
+                </TVFocusable>
+              ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={copied ? 'Copied report' : 'Copy report'}
@@ -326,9 +400,23 @@ export default function PlaybackDetailsModal({
                   </View>
                 )}
               </Pressable>
+              )}
             </View>
 
             <View style={styles.footerSlot}>
+              {isTV ? (
+                <TVFocusable
+                  registerScreenFocus={false}
+                  accessibilityRole="button"
+                  accessibilityLabel="Share report"
+                  onPress={onShare}
+                  focusBorderColor={accentColor}
+                  borderRadius={12}
+                  style={[styles.footerAction, styles.secondaryAction]}>
+                  <MaterialIcons name="share" size={15} color="#FFFFFF" />
+                  <Text style={styles.secondaryActionText}>Share</Text>
+                </TVFocusable>
+              ) : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Share report"
@@ -345,6 +433,7 @@ export default function PlaybackDetailsModal({
                   </View>
                 )}
               </Pressable>
+              )}
             </View>
 
             {isTV ? (
