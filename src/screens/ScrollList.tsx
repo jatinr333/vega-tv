@@ -5,6 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { HomeStackParamList, SearchStackParamList } from '../App';
 import { Post } from '../lib/providers/types';
 import { Image } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {useBrowsingProvider} from '../lib/hooks/useVisibleProviders';
@@ -24,6 +25,7 @@ import {
   useTVNavFocusMemory,
 } from '../lib/tv/useTVNavFocusMemory';
 import { useFloatingTabBarInset } from '../components/navigation/FloatingTabBarInsetContext';
+import {TVFocusable} from '../components/tv';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'ScrollList'>;
 
@@ -37,7 +39,6 @@ const LIST_POSTER_HEIGHT = 100;
 const GRID_SCREEN_PADDING = 16;
 const GRID_ITEM_MARGIN = 12;
 const GRID_POSTER_ASPECT_RATIO = GRID_POSTER_HEIGHT / GRID_POSTER_WIDTH;
-
 const ScrollListCard = memo(({
   item,
   viewType,
@@ -45,6 +46,7 @@ const ScrollListCard = memo(({
   dominantRatio,
   hasTVPreferredFocus,
   onPress,
+  onLongPress,
   onTVFocus,
   reportHandle,
 }: {
@@ -54,6 +56,7 @@ const ScrollListCard = memo(({
   dominantRatio: number;
   hasTVPreferredFocus: boolean;
   onPress: () => void;
+  onLongPress?: () => void;
   onTVFocus?: () => void;
   reportHandle?: (handle: number | null) => void;
 }) => {
@@ -132,6 +135,7 @@ const ScrollListCard = memo(({
       }}
       onLayout={() => reportHandle?.(findNodeHandle(pressableRef.current))}
       onPress={handlePress}
+      onLongPress={onLongPress}
       style={[{zIndex: isFocused ? 999 : 1}, animatedScaleStyle as any]}
       className={
         viewType === 1
@@ -193,6 +197,29 @@ const ScrollListCard = memo(({
             </AppText>
           </View>
         ) : null}
+        {/* Play button overlay on focused poster cards (TV). */}
+        {isTV && isFocused && item.image && (
+          <TVFocusable
+            onPress={onLongPress}
+            focusScale={1}
+            focusBorderColor={focusBorderColor}
+            style={{
+              position: 'absolute',
+              bottom: 8,
+              right: 8,
+              backgroundColor: 'rgba(0, 0, 0, 0.65)',
+              borderRadius: 24,
+              padding: 6,
+              borderWidth: 2,
+              borderColor: '#FFFFFF',
+              height: 48,
+              width: 48,
+              justifyContent: 'center',
+              alignItems: 'center',
+            }}>
+            <MaterialCommunityIcons name="play" size={22} color="#FFFFFF" />
+          </TVFocusable>
+        )}
       </View>
       <AppText
         role={viewType === 1 ? 'bodySmall' : 'bodyLargeEmphasized'}
@@ -214,7 +241,6 @@ const ScrollListCard = memo(({
 });
 
 const ScrollList = ({ route }: Props): React.ReactElement => {
-  const colors = useM3Colors();
   const floatingTabBarInset = useFloatingTabBarInset();
   const { width: windowWidth } = useWindowDimensions();
   const navigation =
@@ -383,6 +409,23 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
     [navigation, route.params?.providerValue, provider.value],
   );
 
+  // TV: long-press / play button on a card plays directly without opening Info.
+  const handlePlayItem = useCallback(
+    (item: Post) => {
+      (navigation as any).navigate('Player', {
+        linkIndex: 0,
+        episodeList: [{id: item.link, link: item.link, title: item.title}],
+        type: 'movie',
+        primaryTitle: item.title,
+        poster: {poster: item.image || undefined},
+        providerValue: item.provider || provider?.value || '',
+        infoUrl: item.link,
+        alwaysCast: !isTV && settingsStorage.isAlwaysCastMode(),
+      });
+    },
+    [navigation, provider, settingsStorage, isTV, route.params.providerValue],
+  );
+
   const renderItem = useCallback(
     ({item, index}: {item: ListItem; index: number}) => {
       if ('isSkeleton' in item) {
@@ -397,6 +440,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
           hasTVPreferredFocus={isTV && index === 0}
           reportHandle={index === 0 ? setFirstCardHandle : undefined}
           onPress={() => handleOpenItem(item.link, item.image)}
+          onLongPress={() => handlePlayItem(item)}
         />
       );
     },
@@ -406,6 +450,7 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
       gridPosterWidth,
       dominantRatio,
       handleOpenItem,
+      handlePlayItem,
     ],
   );
 

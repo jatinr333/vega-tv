@@ -23,6 +23,7 @@ import {
   useSafeIsNavFocused,
   useTVNavFocusMemory,
 } from '../lib/tv/useTVNavFocusMemory';
+import {TVFocusable} from '../components/tv';
 
 export const parseAspectRatio = (
   ratio?: number | string,
@@ -78,6 +79,8 @@ interface MediaPosterCardProps {
   nextFocusRight?: number | null;
   onPress: () => void;
   onLongPress?: () => void;
+  /** TV: play this item directly without opening the details page. */
+  onPlayPress?: () => void;
   onTouchRelease?: () => void;
   onFocus?: () => void;
   onLayout?: (event: any) => void;
@@ -132,6 +135,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
       nextFocusRight,
       onPress,
       onLongPress,
+      onPlayPress,
       onTouchRelease,
       onFocus,
       onLayout,
@@ -432,6 +436,33 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                         {title.slice(0, 1).toUpperCase()}
                       </AppText>
                     </View>
+                  )}
+                  {/* Play button overlay on focused poster cards (TV). */}
+                  {isTV && isFocused && poster && onPlayPress && (
+                    <TVFocusable
+                      onPress={onPlayPress}
+                      focusScale={1}
+                      focusBorderColor={focusBorderColor}
+                      style={{
+                        position: 'absolute',
+                        bottom: 10,
+                        right: 10,
+                        backgroundColor: 'rgba(0, 0, 0, 0.65)',
+                        borderRadius: 28,
+                        padding: 8,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        height: 56,
+                        width: 56,
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                      }}>
+                      <MaterialCommunityIcons
+                        name="play"
+                        size={24}
+                        color="#FFFFFF"
+                      />
+                    </TVFocusable>
                   )}
                   {/* Always mounted; opacity animates both ways. Drawn over
                       the poster, so focus does not resize the card. */}

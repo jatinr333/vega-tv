@@ -677,6 +677,7 @@ const Hero = memo(
                 ) : heroData?.title || hero?.title ? (
                   <AppText
                     numberOfLines={posterLike ? 1 : 2}
+                    ellipsizeMode="tail"
                     role={posterLike ? 'titleLargeEmphasized' : 'headlineLarge'}
                     style={{
                       color: isLight ? colors.onBackground : '#FFFFFF',

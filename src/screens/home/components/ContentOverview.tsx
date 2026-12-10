@@ -331,6 +331,7 @@ const ContentOverview = ({
               <AppText
                 role="headlineMediumEmphasized"
                 numberOfLines={2}
+                ellipsizeMode="tail"
                 style={{color: colors.onBackground}}>
                 {title || 'Unknown title'}
               </AppText>

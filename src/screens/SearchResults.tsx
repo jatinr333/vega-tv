@@ -254,7 +254,6 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
           providerValue={row.item.value}
           isSearch={true}
           error={loadingState?.error}
-          enableHoldPreview
         />
       );
     },

@@ -15,6 +15,7 @@ import Player from './screens/home/Player';
 import {getInitialVideoIntent, subscribeVideoIntent, setVideoIntentsEnabled, supportsVideoIntents, videoIntentPlayerParams, type VideoIntentPayload} from './lib/services/videoIntent';
 import Settings from './screens/settings/Settings';
 import Library from './screens/Library';
+import ProvidersScreen from './screens/ProvidersScreen';
 import LocalContent from './screens/LocalContent';
 import Search from './screens/Search';
 import {isTV} from './lib/tv';
@@ -298,6 +299,7 @@ export type TabStackParamList = {
   SearchStack: undefined;
   WatchListStack: undefined;
   DownloadsStack: undefined;
+  ProvidersStack: undefined;
   SettingsStack: undefined;
 };
 const Tab = createBottomTabNavigator<TabStackParamList>();
@@ -308,6 +310,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const SearchStack = createNativeStackNavigator<SearchStackParamList>();
 const WatchListStack = createNativeStackNavigator<WatchListStackParamList>();
 const DownloadsStack = createNativeStackNavigator<DownloadsStackParamList>();
+const ProvidersStack = createNativeStackNavigator<{Providers: undefined}>();
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 let pendingVideo: VideoIntentPayload | undefined;
@@ -495,6 +498,10 @@ const downloadsTabOptions = {
   title: 'Downloads',
   tabBarIcon: makeTabIcon('download', 'download-outline'),
 };
+const providersTabOptions = {
+  title: 'Providers',
+  tabBarIcon: makeTabIcon('folder', 'folder-outline'),
+};
 const settingsTabOptions = {
   title: 'Settings',
   tabBarIcon: makeTabIcon('cog', 'cog-outline'),
@@ -580,6 +587,16 @@ function DownloadsStackScreen() {
       />
       <DownloadsStack.Screen name="Info" component={Info} />
     </DownloadsStack.Navigator>
+  );
+}
+
+function ProvidersStackScreen() {
+  return (
+    <ProvidersStack.Navigator
+      screenListeners={navigationWorkListeners}
+      screenOptions={menuStackScreenOptions}>
+      <ProvidersStack.Screen name="Providers" component={ProvidersScreen} />
+    </ProvidersStack.Navigator>
   );
 }
 
@@ -754,6 +771,11 @@ function TabStack() {
           options={downloadsTabOptions}
         />
       )}
+      <Tab.Screen
+        name="ProvidersStack"
+        component={ProvidersStackScreen}
+        options={providersTabOptions}
+      />
       <Tab.Screen
         name="SettingsStack"
         component={SettingsStackScreen}

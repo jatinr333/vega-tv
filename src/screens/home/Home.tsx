@@ -303,7 +303,6 @@ const Home = ({}: Props) => {
         scrollKey={item.key}
         error={item.error}
         deferPosts={item.deferPosts}
-        enableHoldPreview
       />
     ),
     [providerValue],

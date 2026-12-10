@@ -129,6 +129,8 @@ export default function DetailsHero({
           }}>
           <Text
             className="text-3xl font-bold capitalize"
+            numberOfLines={2}
+            ellipsizeMode="tail"
             style={{color: colors.onBackground}}>
             {title}
           </Text>
