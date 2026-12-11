@@ -136,7 +136,9 @@ const ScrollListCard = memo(({
       onLayout={() => reportHandle?.(findNodeHandle(pressableRef.current))}
       onPress={handlePress}
       onLongPress={onLongPress}
-      style={[{zIndex: isFocused ? 999 : 1}, animatedScaleStyle as any]}
+      // Static zIndex: flipping it on every D-pad move forces a native
+      // re-composite of the card and its siblings.
+      style={[{zIndex: 1}, animatedScaleStyle as any]}
       className={
         viewType === 1
           ? 'flex flex-col m-3 items-center'

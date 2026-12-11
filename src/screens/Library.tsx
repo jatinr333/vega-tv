@@ -749,9 +749,9 @@ const Library = () => {
             data={visibleItems}
             renderItem={renderLibraryCard}
             keyExtractor={item => JSON.stringify([item.provider, item.link])}
-            windowSize={7}
-            maxToRenderPerBatch={isTV ? 10 : 8}
-            initialNumToRender={isTV ? numColumns * 3 : numColumns * 4}
+            windowSize={isTV ? 5 : 7}
+            maxToRenderPerBatch={isTV ? 6 : 8}
+            initialNumToRender={isTV ? numColumns * 2 : numColumns * 4}
             numColumns={numColumns}
             columnWrapperStyle={
               numColumns > 1
@@ -762,7 +762,7 @@ const Library = () => {
               paddingTop: isSelectionMode ? 14 : 0,
               paddingBottom: (isSelectionMode ? 120 : 50) + floatingTabBarInset,
             }}
-            removeClippedSubviews={false}
+            removeClippedSubviews={isTV}
             showsVerticalScrollIndicator={false}
           />
         ) : (

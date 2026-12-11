@@ -448,6 +448,9 @@ const Hero = memo(
     useEffect(() => {
       if (
         !isVisible ||
+        // TV GPUs should not spend frames decoding the hero just to tint one
+        // search button; the theme color is used instead.
+        isTV ||
         isDrawerOpen ||
         !isFocused ||
         !appActive ||
@@ -466,6 +469,7 @@ const Hero = memo(
       imageUri,
       loadedImageUri,
       isVisible,
+      isTV,
       isDrawerOpen,
       isFocused,
       appActive,

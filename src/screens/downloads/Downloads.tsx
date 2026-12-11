@@ -346,9 +346,10 @@ const Downloads = () => {
         data={groups}
         key={`downloads-cols-${columns}`}
         numColumns={columns}
-        windowSize={7}
-        initialNumToRender={10}
-        maxToRenderPerBatch={8}
+        windowSize={isTV ? 5 : 7}
+        initialNumToRender={isTV ? 6 : 10}
+        maxToRenderPerBatch={isTV ? 6 : 8}
+        removeClippedSubviews={isTV}
         keyExtractor={item => item.id}
         columnWrapperStyle={{gap: itemSpacing, justifyContent: 'flex-start'}}
         contentContainerStyle={{

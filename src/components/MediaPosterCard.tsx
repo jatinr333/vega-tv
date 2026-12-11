@@ -226,7 +226,9 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
           width,
           paddingVertical: 6,
           overflow: 'visible',
-          zIndex: isFocused ? 999 : 1,
+          // Static zIndex: flipping it on every D-pad move forces a native
+          // re-composite of the card and its siblings.
+          zIndex: 1,
         }}>
         <PosterTouchable
           ref={pressableRef as any}
@@ -304,8 +306,7 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                   };
                 }
           }>
-          {({focused}: any) => {
-            const activeFocused = isTV ? isFocused : focused || isFocused;
+          {() => {
             return (
               <>
                 <View

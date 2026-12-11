@@ -2186,8 +2186,8 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
             keyExtractor={(item, index) => `episode-${item.link}-${index}`}
             renderItem={renderEpisodeItem}
             extraData={progressVersion}
-            maxToRenderPerBatch={10}
-            windowSize={10}
+            maxToRenderPerBatch={isTV ? 6 : 10}
+            windowSize={isTV ? 5 : 10}
             scrollEnabled={!isTV}
             removeClippedSubviews={!isTV}
           />
@@ -2201,8 +2201,8 @@ const SeasonListContent: React.FC<SeasonListProps> = ({
               keyExtractor={(item, index) => `direct-${item.link}-${index}`}
               renderItem={renderDirectLinkItem}
               extraData={progressVersion}
-              maxToRenderPerBatch={10}
-              windowSize={10}
+              maxToRenderPerBatch={isTV ? 6 : 10}
+              windowSize={isTV ? 5 : 10}
               scrollEnabled={!isTV}
               removeClippedSubviews={!isTV}
             />

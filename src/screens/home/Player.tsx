@@ -4694,7 +4694,7 @@ const Player = ({route}: Props): React.JSX.Element => {
                   <View style={{flex: 1, minHeight: 0, width: '100%'}}>
                   <FlashList
                     data={textTracks}
-                    drawDistance={1200}
+                    drawDistance={isTV ? 400 : 1200}
                     getItemType={() => 'subtitle'}
                     ListHeaderComponent={
                       <View>
@@ -5090,8 +5090,8 @@ const Player = ({route}: Props): React.JSX.Element => {
                   keyExtractor={(item, index) =>
                     item?.id || item?.link || item?.sourceLink || String(index)
                   }
-                  initialNumToRender={10}
-                  maxToRenderPerBatch={10}
+                  initialNumToRender={isTV ? 6 : 10}
+                  maxToRenderPerBatch={isTV ? 6 : 10}
                   windowSize={5}
                   contentContainerStyle={{
                     paddingVertical: 8,

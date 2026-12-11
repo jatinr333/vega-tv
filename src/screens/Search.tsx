@@ -433,10 +433,10 @@ const Search = () => {
                 contentContainerStyle={{paddingTop: 4, paddingBottom: 16 + floatingTabBarInset}}
                 showsVerticalScrollIndicator={false}
                 removeClippedSubviews={true}
-                maxToRenderPerBatch={10}
+                maxToRenderPerBatch={isTV ? 6 : 10}
                 updateCellsBatchingPeriod={50}
-                windowSize={10}
-                initialNumToRender={10}
+                windowSize={isTV ? 5 : 10}
+                initialNumToRender={isTV ? 6 : 10}
                 keyboardShouldPersistTaps="handled"
               />
             </TVFocusGuide>

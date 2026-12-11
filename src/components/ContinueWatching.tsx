@@ -474,9 +474,10 @@ const ContinueWatching = ({localOnly = false}: {localOnly?: boolean}) => {
       </View>
 
       <FlatList
-        initialNumToRender={isTV ? 10 : 6}
-        windowSize={5}
-        maxToRenderPerBatch={8}
+        initialNumToRender={isTV ? 6 : 6}
+        windowSize={isTV ? 3 : 5}
+        maxToRenderPerBatch={isTV ? 4 : 8}
+        removeClippedSubviews={isTV}
         horizontal
         data={items}
         keyExtractor={item => item.id}

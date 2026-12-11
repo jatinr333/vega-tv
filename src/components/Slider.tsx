@@ -330,7 +330,7 @@ const Slider = ({
           // Cap initial render on TV so D-pad row entry doesn't mount dozens of
           // poster images at once.
           initialNumToRender={isTV ? Math.min(skeletonCount, 6) : skeletonCount}
-          maxToRenderPerBatch={isTV ? 8 : 4}
+          maxToRenderPerBatch={4}
           // One screen of posters on each side: D-pad moves step one card
           // at a time, so this keeps targets mounted without compositing
           // five screens per row.

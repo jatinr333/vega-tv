@@ -310,9 +310,10 @@ const DownloadedFileDetails = ({navigation, route}: DownloadedDetailsProps) => {
         data={items}
         keyExtractor={item => item.id}
         renderItem={renderDownloadedRow}
-        windowSize={7}
-        initialNumToRender={10}
-        maxToRenderPerBatch={8}
+        windowSize={isTV ? 5 : 7}
+        initialNumToRender={isTV ? 6 : 10}
+        maxToRenderPerBatch={isTV ? 6 : 8}
+        removeClippedSubviews={isTV}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{paddingBottom: selecting ? 120 : 0}}
         ListEmptyComponent={
