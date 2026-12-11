@@ -19,13 +19,16 @@ module.exports = function withAndroidReleaseGradle(config) {
       // Lite TV build (VEGA_LITE=1, manual CI dispatch): drop the optional
       // heavy native libraries to minimize download size. Tradeoffs: no
       // FFmpeg codec fallback (Media3 still plays MP4/HLS/DASH/WebM via
-      // platform decoders), no WebRTC secure cast, no WARP tunnel binary,
+      // platform decoders), no WARP tunnel binary,
       // no QR/barcode scanning models. The full build is unchanged.
+      // NOTE: libjingle (WebRTC) must NOT be excluded — RN's TurboModule
+      // delegate eagerly instantiates WebRTCModule at startup, which loads
+      // libjingle_peerconnection_so.so and crashes with UnsatisfiedLinkError
+      // if it is missing (verified on Fire TV, tv.5-lite).
       const lite = process.env.VEGA_LITE === '1';
       const liteJniExcludes = lite
         ? `        excludes += [
           '**/libusque.so',
-          '**/libjingle_peerconnection_so.so',
           '**/libbarhopper_v3.so',
           '**/libavcodec.so',
           '**/libavformat.so',
