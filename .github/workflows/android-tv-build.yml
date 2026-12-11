@@ -19,6 +19,11 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      lite:
+        description: 'Lite build: exclude FFmpeg/WebRTC/WARP/barcode native libraries'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,6 +40,7 @@ jobs:
       CI: '1'
       EXPO_TV: '1'
       APP_VARIANT: 'tv'
+      VEGA_LITE: ${{ inputs.lite && '1' || '' }}
       EXPO_NO_TELEMETRY: '1'
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       PROXY_API_URL: ${{ secrets.PROXY_API_URL }}
@@ -75,6 +81,7 @@ jobs:
           done
 
       - uses: ./.github/actions/ffmpeg-armv7
+        if: ${{ !inputs.lite }}
 
       - name: Configure release signing
         env:
@@ -127,13 +134,17 @@ jobs:
             -Pkotlin.compiler.execution.strategy=in-process
           cd ..
           python3 scripts/check-tv-device-support.py
-          for apk in android/app/build/outputs/apk/release/*.apk; do
-            case "$apk" in
-              *armeabi-v7a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis armeabi-v7a ;;
-              *arm64-v8a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis arm64-v8a ;;
-              *) echo "Unknown ABI in $apk" >&2; exit 1 ;;
-            esac
-          done
+          if [ "${VEGA_LITE:-}" = "1" ]; then
+            echo "Lite build: FFmpeg native libraries intentionally excluded."
+          else
+            for apk in android/app/build/outputs/apk/release/*.apk; do
+              case "$apk" in
+                *armeabi-v7a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis armeabi-v7a ;;
+                *arm64-v8a*) python3 scripts/check-ffmpeg-abis.py "$apk" --abis arm64-v8a ;;
+                *) echo "Unknown ABI in $apk" >&2; exit 1 ;;
+              esac
+            done
+          fi
 
       - name: Collect APK
         shell: bash
@@ -147,13 +158,16 @@ jobs:
           else
             BASE_NAME="vega-tv-v${VERSION}-${GITHUB_SHA::7}"
           fi
+          if [ "${VEGA_LITE:-}" = "1" ]; then
+            BASE_NAME="${BASE_NAME}-lite"
+          fi
           node scripts/collect-action-build.cjs apk dist --base "$BASE_NAME"
           ls -lh dist/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: vega-tv-apk
+          name: ${{ inputs.lite && 'vega-tv-lite-apk' || 'vega-tv-apk' }}
           path: dist/*.apk
           if-no-files-found: error
 

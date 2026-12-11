@@ -16,6 +16,38 @@ module.exports = function withAndroidReleaseGradle(config) {
       const helperGradle = path.join(appDir, 'with-release-config.gradle');
       const abiSplitsGradle = path.join(appDir, 'with-abi-splits.gradle');
 
+      // Lite TV build (VEGA_LITE=1, manual CI dispatch): drop the optional
+      // heavy native libraries to minimize download size. Tradeoffs: no
+      // FFmpeg codec fallback (Media3 still plays MP4/HLS/DASH/WebM via
+      // platform decoders), no WebRTC secure cast, no WARP tunnel binary,
+      // no QR/barcode scanning models. The full build is unchanged.
+      const lite = process.env.VEGA_LITE === '1';
+      const liteJniExcludes = lite
+        ? `        excludes += [
+          '**/libusque.so',
+          '**/libjingle_peerconnection_so.so',
+          '**/libbarhopper_v3.so',
+          '**/libavcodec.so',
+          '**/libavformat.so',
+          '**/libavutil.so',
+          '**/libavfilter.so',
+          '**/libavdevice.so',
+          '**/libswscale.so',
+          '**/libswresample.so',
+          '**/libffmpegkit.so',
+          '**/libffmpegkit_abidetect.so',
+          '**/libffmpegJNI.so',
+        ]`
+        : '';
+      const liteResourceExcludes = lite
+        ? `      resources {
+        excludes += [
+          'assets/mlkit_barcode_models/**',
+          'org/bouncycastle/pqc/crypto/picnic/**',
+        ]
+      }`
+        : '';
+
       // Write helper gradle to add the APK rename logic if not present
       const helperContent = `// Auto-applied by with-android-release-gradle config plugin
 if (project.android) {
@@ -58,10 +90,12 @@ if (project.android) {
     packagingOptions {
       jniLibs {
         useLegacyPackaging true
+${liteJniExcludes}
       }
       dex {
         useLegacyPackaging true
       }
+${liteResourceExcludes}
     }
   }
 }
