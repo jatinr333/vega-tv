@@ -1175,32 +1175,6 @@ const Player = ({route}: Props): React.JSX.Element => {
     videoTracks.length,
   ]);
 
-  useEffect(() => {
-    if (
-      !isTV ||
-      showControls ||
-      showSettings ||
-      showEpisodeSidebar ||
-      editingControls ||
-      streamLoading ||
-      isPlayerLocked
-    )
-      return;
-    const timer = setTimeout(() => {
-      const handle = findNodeHandle(videoSurfaceTVRef.current);
-      if (handle)
-        UIManager.dispatchViewManagerCommand(handle, 'requestTVFocus', []);
-    }, 100);
-    return () => clearTimeout(timer);
-  }, [
-    showControls,
-    showSettings,
-    editingControls,
-    showEpisodeSidebar,
-    streamLoading,
-    isPlayerLocked,
-  ]);
-
   const [playbackWindow, setPlaybackWindow] = useState(() => playbackTimeline({}));
   const playbackWindowRef = useRef(playbackWindow);
   playbackWindowRef.current = playbackWindow;
@@ -1788,6 +1762,72 @@ const Player = ({route}: Props): React.JSX.Element => {
       Orientation.removeDeviceOrientationListener(onDeviceOrientation);
     };
   }, [autoRotate, isRemoteActive]));
+
+  // TV focus anchor
+  // ---------------------------------------------------------------------------
+  // Android TV stops routing D-pad events to React while no native view holds
+  // focus. The player controls own focus while they are visible and are
+  // unmounted when they auto-hide, which used to leave the player with nothing
+  // focused: the remote then went dead until the screen was reopened.
+  //
+  // This surface stays mounted for the whole playback session, so the
+  // `hasTVPreferredFocus` flip is applied natively to an already attached view
+  // and can take focus in the same commit that removes the controls. The
+  // retries and the watchdog cover the remaining races (focus dropped by a
+  // removed view, window transitions, resume from standby).
+  const tvSurfaceAvailable =
+    isTV &&
+    !isCasting &&
+    !streamLoading &&
+    !isPlayerLocked &&
+    !showSettings &&
+    !showEpisodeSidebar &&
+    !playbackError &&
+    !autoNextVisible &&
+    !editingControls &&
+    !showMoreControls &&
+    !hdrDetailsVisible;
+  const tvSurfaceShouldFocus = tvSurfaceAvailable && !showControls;
+  const tvSurfaceFocusedRef = useRef(false);
+  const tvSurfaceShouldFocusRef = useRef(tvSurfaceShouldFocus);
+  tvSurfaceShouldFocusRef.current = tvSurfaceShouldFocus;
+
+  const focusTVSurface = useCallback(() => {
+    const handle = findNodeHandle(videoSurfaceTVRef.current);
+    if (handle) {
+      UIManager.dispatchViewManagerCommand(handle, 'requestTVFocus', []);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!tvSurfaceShouldFocus) {
+      tvSurfaceFocusedRef.current = false;
+      return;
+    }
+    // The native prop change normally lands focus on the first pass; the
+    // retries only matter when that request raced the controls' teardown.
+    const timers = [0, 90, 280, 700].map(delay =>
+      setTimeout(() => {
+        if (!tvSurfaceShouldFocusRef.current) return;
+        if (delay > 0 && tvSurfaceFocusedRef.current) return;
+        focusTVSurface();
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [tvSurfaceShouldFocus, focusTVSurface]);
+
+  useEffect(() => {
+    if (!tvSurfaceShouldFocus) return;
+    // Focus can be dropped without a blur event (window changes, standby,
+    // native focus moves). Reassert it so the remote keeps working even when
+    // the first request was lost.
+    const timer = setInterval(() => {
+      if (tvSurfaceShouldFocusRef.current && !tvSurfaceFocusedRef.current) {
+        focusTVSurface();
+      }
+    }, 1200);
+    return () => clearInterval(timer);
+  }, [tvSurfaceShouldFocus, focusTVSurface]);
 
   const [isResolvingStream, setIsResolvingStream] = useState(false);
   const progressIntervalRef = useRef<any>(null);
@@ -3910,9 +3950,13 @@ const Player = ({route}: Props): React.JSX.Element => {
             numberOfLines={2}>
             {activeEpisode?.title || route.params?.primaryTitle}
           </Text>
-          <Pressable
+          <TVFocusable
+            hasTVPreferredFocus={isTV}
+            accessibilityRole="button"
+            accessibilityLabel="Choose local file"
+            borderRadius={24}
+            focusBorderColor="#FFFFFF"
             onPress={handleSelectLocalVideo}
-            android_ripple={{color: 'rgba(255,255,255,0.2)'}}
             style={{
               backgroundColor: primary,
               borderRadius: 24,
@@ -3926,10 +3970,13 @@ const Player = ({route}: Props): React.JSX.Element => {
               style={{color: readableOnColor(primary)}}>
               Choose local file
             </Text>
-          </Pressable>
-          <Pressable
+          </TVFocusable>
+          <TVFocusable
+            accessibilityRole="button"
+            accessibilityLabel="No, stream online"
+            borderRadius={24}
+            focusBorderColor="#FFFFFF"
             onPress={markStreamsOnline}
-            android_ripple={{color: 'rgba(255,255,255,0.2)'}}
             style={{
               borderColor: 'rgba(255,255,255,0.4)',
               borderWidth: 1,
@@ -3943,7 +3990,7 @@ const Player = ({route}: Props): React.JSX.Element => {
             <Text className="text-white font-semibold text-base">
               No, stream online
             </Text>
-          </Pressable>
+          </TVFocusable>
         </View>
       </SafeAreaView>,
     );
@@ -4243,33 +4290,47 @@ const Player = ({route}: Props): React.JSX.Element => {
         </View>
       )}
 
-      {isTV &&
-        !isCasting &&
-        !streamLoading &&
-        !isPlayerLocked &&
-        !showSettings &&
-        !showEpisodeSidebar &&
-        !autoNextVisible &&
-        !playbackError &&
-        !showControls && (
-          <Pressable
-            ref={videoSurfaceTVRef}
-            accessibilityRole="button"
-            accessibilityLabel="Video. Select to show controls. Left and right skip ten seconds."
-            hasTVPreferredFocus
-            focusable
-            isTVSelectable
-            onPress={showTVControls}
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              zIndex: 40,
-            }}
-          />
-        )}
+      {tvSurfaceAvailable && (
+        <Pressable
+          ref={videoSurfaceTVRef}
+          accessible={tvSurfaceShouldFocus}
+          accessibilityRole="button"
+          accessibilityLabel="Video. Select to show controls. Left and right skip ten seconds."
+          // Focus follows the controls: hidden controls hand focus to this
+          // surface, visible controls take it back. Keeping the view mounted
+          // means the native focus request always targets an attached view.
+          hasTVPreferredFocus={tvSurfaceShouldFocus}
+          focusable={tvSurfaceShouldFocus}
+          isTVSelectable={tvSurfaceShouldFocus}
+          onPress={showTVControls}
+          onFocus={() => {
+            tvSurfaceFocusedRef.current = true;
+          }}
+          onBlur={() => {
+            tvSurfaceFocusedRef.current = false;
+            if (!tvSurfaceShouldFocusRef.current) return;
+            // Another focus target appeared behind our back; give it a moment,
+            // then take focus back (retries stop once controls are on screen).
+            setTimeout(() => {
+              if (
+                tvSurfaceShouldFocusRef.current &&
+                !tvSurfaceFocusedRef.current
+              ) {
+                focusTVSurface();
+              }
+            }, 150);
+          }}
+          pointerEvents={showControls ? 'none' : 'auto'}
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 40,
+          }}
+        />
+      )}
 
       {isTV &&
         !isCasting &&
