@@ -307,16 +307,28 @@ const SearchResults = ({route, navigation}: Props): React.ReactElement => {
               onPress={() => navigation.goBack()}
             />
           )}
-          <AppText
-            role="headlineMediumEmphasized"
-            className="flex-1 text-m3-on-background"
-            numberOfLines={1}>
+          <View style={{flex: 1}}>
+            <AppText
+              role="labelSmallEmphasized"
+              style={{
+                color: colors.primary,
+                letterSpacing: 1.6,
+                marginBottom: 2,
+                textTransform: 'uppercase',
+              }}>
+              Results
+            </AppText>
             <AppText
               role="headlineMediumEmphasized"
-              style={{color: colors.primary}}>
-              "{route?.params?.filter}"
+              className="text-m3-on-background"
+              numberOfLines={1}>
+              <AppText
+                role="headlineMediumEmphasized"
+                style={{color: colors.primary}}>
+                "{route?.params?.filter}"
+              </AppText>
             </AppText>
-          </AppText>
+          </View>
           {!isAllLoaded && (
             <View className="flex justify-center items-center h-12">
               <LoadingIndicator size={28} />

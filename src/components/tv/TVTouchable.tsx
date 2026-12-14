@@ -2,10 +2,10 @@ import React, {useState} from 'react';
 import {
   Pressable,
   TouchableOpacity,
-  View,
   type TouchableOpacityProps,
 } from 'react-native';
-import {isTV, TV_FOCUS_BORDER_WIDTH} from '../../lib/tv/constants';
+import {isTV} from '../../lib/tv/constants';
+import FocusGlow from './FocusGlow';
 
 export interface TVTouchableProps extends TouchableOpacityProps {
   className?: string;
@@ -65,18 +65,10 @@ const TVTouchable = ({
       style={style}>
       {children}
       {focused ? (
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            borderRadius: focusBorderRadius,
-            borderWidth: TV_FOCUS_BORDER_WIDTH,
-            borderColor: focusBorderColor,
-          }}
+        <FocusGlow
+          color={focusBorderColor}
+          radius={focusBorderRadius}
+          bloom={7}
         />
       ) : null}
     </Pressable>

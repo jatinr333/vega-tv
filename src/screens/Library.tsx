@@ -641,11 +641,23 @@ const Library = () => {
                 paddingLeft: isTV ? 12 : 6,
                 paddingRight: isTV ? 48 : 6,
               }}>
-              <AppText
-                role="headlineLargeEmphasized"
-                className="text-m3-on-background">
-                Library
-              </AppText>
+              <View>
+                <AppText
+                  role="labelSmallEmphasized"
+                  style={{
+                    color: colors.primary,
+                    letterSpacing: 1.6,
+                    marginBottom: 2,
+                    textTransform: 'uppercase',
+                  }}>
+                  Collection
+                </AppText>
+                <AppText
+                  role="headlineLargeEmphasized"
+                  className="text-m3-on-background">
+                  Library
+                </AppText>
+              </View>
               <View
                 style={{alignItems: 'center', flexDirection: 'row', gap: 8}}>
                 <TVFocusable

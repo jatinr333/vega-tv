@@ -345,11 +345,23 @@ const Settings = ({navigation}: Props) => {
             flexGrow: 1,
           }}>
           <View className="p-5">
-            <AppText
-              role="headlineLargeEmphasized"
-              className="mb-6 text-m3-on-background">
-              Settings
-            </AppText>
+            <View className="mb-6">
+              <AppText
+                role="labelSmallEmphasized"
+                style={{
+                  color: colors.primary,
+                  letterSpacing: 1.6,
+                  marginBottom: 2,
+                  textTransform: 'uppercase',
+                }}>
+                Preferences
+              </AppText>
+              <AppText
+                role="headlineLargeEmphasized"
+                className="text-m3-on-background">
+                Settings
+              </AppText>
+            </View>
 
             {isTV ? (
               <View style={{flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 20}}>

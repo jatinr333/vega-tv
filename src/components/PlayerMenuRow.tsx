@@ -3,6 +3,7 @@ import React, {useState} from 'react';
 import {Pressable, Text, TouchableOpacity, View} from 'react-native';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 import {isTV} from '../lib/tv/constants';
+import FocusGlow from './tv/FocusGlow';
 
 type PlayerMenuRowProps = {
   title: string;
@@ -132,12 +133,15 @@ const PlayerMenuRow = React.forwardRef<View, PlayerMenuRowProps>(({
       onBlur={() => setTvFocused(false)}
       className="mx-1 my-1 min-h-12 flex-row items-center rounded-2xl px-3 py-2.5"
       style={{
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderWidth: 2.5,
-        borderColor: tvFocused ? focusBorderColor : 'rgba(255,255,255,0.08)',
+        backgroundColor: tvFocused ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.05)',
+        borderWidth: 1,
+        borderColor: tvFocused ? 'transparent' : 'rgba(255,255,255,0.08)',
       }}
       onPress={onPress}>
       {content}
+      {tvFocused ? (
+        <FocusGlow color={focusBorderColor} radius={16} bloom={7} />
+      ) : null}
     </Pressable>
   );
 });

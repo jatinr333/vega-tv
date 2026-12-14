@@ -19,10 +19,10 @@ import Animated, {
 import {
   isTV,
   TV_FOCUS_SCALE,
-  TV_FOCUS_BORDER_WIDTH,
   TV_FOCUS_ANIMATION_DURATION,
 } from '../../lib/tv/constants';
 
+import FocusGlow from './FocusGlow';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
 import {
   useSafeIsNavFocused,
@@ -216,18 +216,16 @@ const TVFocusableImpl = React.forwardRef<View, TVFocusableProps>(
           // Removed: isFocused ? {zIndex: 999} : undefined,
         ]}>
         {renderedChildren}
-        {showFocusBorder && (
+        {showFocusBorder && isFocused && (
           <Animated.View
-            style={[
-              styles.focusBorder,
-              {
-                borderColor: effectiveFocusBorderColor,
-                borderRadius: borderRadius,
-              },
-              borderAnimatedStyle,
-            ]}
             pointerEvents="none"
-          />
+            style={[StyleSheet.absoluteFill, borderAnimatedStyle]}>
+            <FocusGlow
+              color={effectiveFocusBorderColor}
+              radius={borderRadius}
+              bloom={7}
+            />
+          </Animated.View>
         )}
       </AnimatedPressable>
     );
@@ -327,18 +325,5 @@ const MobileFocusGuide = ({children, style}: TVFocusGuideProps) => (
 );
 export const TVFocusGuide =
   isTV && TVFocusGuideView ? TVFocusGuideImpl : MobileFocusGuide;
-
-const styles = StyleSheet.create({
-  focusBorder: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderWidth: TV_FOCUS_BORDER_WIDTH,
-    borderRadius: 8,
-    backgroundColor: 'transparent',
-  },
-});
 
 export default TVFocusable;

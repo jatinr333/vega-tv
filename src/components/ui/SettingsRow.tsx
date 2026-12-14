@@ -48,9 +48,12 @@ const SettingsRowContent = ({
       className="min-h-16 flex-row items-center px-4 py-3"
       style={{
         backgroundColor: isFocused
-          ? colors.surfaceContainerHighest
+          ? colors.surfaceContainerHigh
           : 'transparent',
-        borderRadius: isFocused ? 12 : 0,
+        borderRadius: isFocused ? 14 : 0,
+        borderLeftWidth: isFocused ? 3 : 0,
+        borderLeftColor: isFocused ? colors.primary : 'transparent',
+        paddingLeft: isFocused ? 13 : 16,
         borderBottomColor: divider ? colors.outlineVariant : 'transparent',
         borderBottomWidth: divider ? 1 : 0,
       }}>
@@ -151,7 +154,7 @@ const TVSettingsRow = React.forwardRef<View, SettingsRowProps>(({
       hasTVPreferredFocus={hasTVPreferredFocus}
       nextFocusRight={rowHandle}
       focusScale={1.02}
-      borderRadius={12}
+      borderRadius={14}
       accessibilityRole="button"
       accessibilityLabel={title}
       style={{width: '100%'}}>

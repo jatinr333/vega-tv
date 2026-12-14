@@ -1,5 +1,6 @@
 import React, {forwardRef} from 'react';
 import {Pressable, View} from 'react-native';
+import FocusGlow from './FocusGlow';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
 
 type Props = React.ComponentProps<typeof Pressable> & {
@@ -19,19 +20,13 @@ const TVFocusPressable = forwardRef<View, Props>(function TVFocusPressableView(
       {state => (
         <>
           {typeof children === 'function' ? children(state) : children}
-          <View
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              bottom: 0,
-              left: 0,
-              borderRadius: focusRadius,
-              borderWidth: focusWidth,
-              borderColor: state.focused ? color : 'transparent',
-            }}
-          />
+          {state.focused ? (
+            <FocusGlow
+              color={color}
+              radius={focusRadius}
+              bloom={Math.max(6, focusWidth * 2.4)}
+            />
+          ) : null}
         </>
       )}
     </Pressable>

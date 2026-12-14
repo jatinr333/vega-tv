@@ -1,6 +1,7 @@
 import React from 'react';
 import {View, ViewProps} from 'react-native';
 import {useM3Colors} from '../../theme/M3PaletteContext';
+import {isLightHex} from '../../theme/seeds';
 import {isTV} from '../../lib/tv';
 
 type SurfaceLevel = 'lowest' | 'low' | 'default' | 'high' | 'highest';
@@ -17,6 +18,7 @@ const Surface = ({
   ...props
 }: SurfaceProps) => {
   const colors = useM3Colors();
+  const isLight = isLightHex(colors.background);
   const backgrounds: Record<SurfaceLevel, string> = {
     lowest: colors.surfaceContainerLowest,
     low: colors.surfaceContainerLow,
@@ -25,9 +27,9 @@ const Surface = ({
     highest: colors.surfaceContainerHighest,
   };
 
-  // This surface only paints a color, rounded corners and an optional border.
-  // Keeping its children in RN avoids a Compose -> RN measurement boundary
-  // for every card, including all the offscreen settings sections.
+  // Modern glass treatment: large radius, a hairline edge and a soft inner
+  // highlight instead of a shadow. Borders are static, so scrolling and D-pad
+  // focus never trigger a re-rasterization.
   return (
     <View
       {...props}
@@ -35,8 +37,15 @@ const Surface = ({
         {
           backgroundColor: backgrounds[level],
           borderRadius: isTV ? 24 : 28,
-          borderWidth: outlined ? 1 : 0,
-          borderColor: outlined ? colors.outline : undefined,
+          borderWidth: 1,
+          borderColor: outlined
+            ? colors.outline
+            : isLight
+              ? 'rgba(20, 20, 24, 0.08)'
+              : 'rgba(255, 255, 255, 0.08)',
+          // Keep TV surfaces unclipped so focus glows and scaled cards can
+          // spill past the edge; phones keep the rounded clipping.
+          overflow: isTV ? 'visible' : 'hidden',
         },
         style,
       ]}

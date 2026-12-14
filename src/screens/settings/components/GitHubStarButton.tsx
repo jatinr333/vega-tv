@@ -18,6 +18,7 @@ import {useTVFocusBorderColor} from '../../../lib/tv/useTVFocusBorderColor';
 import {useM3Colors} from '../../../theme/M3PaletteContext';
 import {isTV} from '../../../lib/tv';
 import AppText from '../../../components/ui/Text';
+import FocusGlow from '../../../components/tv/FocusGlow';
 
 const sparklePositions = [
   {top: 2, left: 4},
@@ -80,11 +81,14 @@ const GitHubStarButton = ({primary}: GitHubStarButtonProps) => {
       onBlur={isTV ? () => setIsFocused(false) : undefined}
       onPress={openGitHub}
       style={({pressed}) => ({
-        borderColor: isTV && isFocused ? focusBorderColor : 'transparent',
-        borderWidth: isTV && isFocused ? 2 : 0,
+        borderColor: 'transparent',
+        borderWidth: 0,
         borderRadius: 16,
         transform: [{scale: isTV && isFocused ? 1.03 : pressed ? 0.96 : 1}],
       })}>
+      {isTV && isFocused ? (
+        <FocusGlow color={focusBorderColor} radius={16} bloom={7} />
+      ) : null}
       <Animated.View
         className="min-h-16 flex-row items-center justify-between px-4 py-3"
         style={animatedStyle}>

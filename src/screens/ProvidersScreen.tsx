@@ -6,6 +6,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import AppText from '../components/ui/Text';
 import Surface from '../components/ui/Surface';
 import {useM3Colors} from '../theme/M3PaletteContext';
+import {useThemeBackdrop} from '../theme/ThemeBackdropContext';
 import {TVFocusable, TVFocusGuide} from '../components/tv';
 import {isTV} from '../lib/tv';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
@@ -16,6 +17,7 @@ type Props = NativeStackScreenProps<{Providers: undefined}, 'Providers'>;
 
 export default function ProvidersScreen({navigation}: Props) {
   const colors = useM3Colors();
+  const ThemeBackdrop = useThemeBackdrop();
   const focusBorderColor = useTVFocusBorderColor();
   const [providers, setProviders] = useState<ProviderExtension[]>([]);
   const [disabledProviders, setDisabledProviders] = useState<string[]>([]);
@@ -56,6 +58,7 @@ export default function ProvidersScreen({navigation}: Props) {
 
   return (
     <TVFocusGuide autoFocus={true} trapFocusRight={true} style={{flex: 1}}>
+      <ThemeBackdrop />
       <ScrollView
         focusable={false}
         accessible={false}
@@ -63,38 +66,49 @@ export default function ProvidersScreen({navigation}: Props) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{paddingBottom: 40, paddingTop: 20}}>
         <View className="px-5">
-          <View className="mb-4 flex-row items-center justify-between">
+          <View className="mb-5">
             <AppText
-              role="headlineLargeEmphasized"
-              className="text-m3-on-background">
-              Providers
-            </AppText>
-            <TVFocusable
-              accessibilityLabel="Add provider source"
-              onPress={handleAddSource}
-              focusBorderColor={focusBorderColor}
+              role="labelMediumEmphasized"
               style={{
-                alignItems: 'center',
-                backgroundColor: colors.surfaceContainerHigh,
-                borderColor: focusBorderColor,
-                borderRadius: 22,
-                borderWidth: 1,
-                height: 44,
-                justifyContent: 'center',
-                width: 44,
+                color: colors.primary,
+                letterSpacing: 1.6,
+                textTransform: 'uppercase',
               }}>
-              <MaterialCommunityIcons
-                name="plus"
-                size={26}
-                color="#FFFFFF"
-              />
-            </TVFocusable>
+              Sources
+            </AppText>
+            <View className="mt-1 flex-row items-center justify-between">
+              <AppText
+                role="displaySmallEmphasized"
+                className="text-m3-on-background">
+                Providers
+              </AppText>
+              <TVFocusable
+                accessibilityLabel="Add provider source"
+                onPress={handleAddSource}
+                focusBorderColor={focusBorderColor}
+                borderRadius={22}
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: colors.surfaceContainerHigh,
+                  borderRadius: 22,
+                  height: 46,
+                  justifyContent: 'center',
+                  width: 46,
+                }}>
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={26}
+                  color={colors.onSurface}
+                />
+              </TVFocusable>
+            </View>
+            <AppText
+              role="bodyMedium"
+              className="mt-2 text-m3-on-surface-variant">
+              Installed provider sources. Toggle a source on or off, or add a
+              new repository.
+            </AppText>
           </View>
-          <AppText
-            role="bodyMedium"
-            className="text-m3-on-surface-variant mb-4">
-            Installed provider sources. Tap enable/disable to toggle a provider.
-          </AppText>
           {providers.length === 0 ? (
             <View className="flex items-center justify-center py-12">
               <AppText role="bodyMedium" className="text-m3-on-surface-variant">

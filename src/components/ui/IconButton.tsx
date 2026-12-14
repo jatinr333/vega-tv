@@ -3,6 +3,7 @@ import React, {useState, useRef, useEffect} from 'react';
 import {ColorValue, Pressable, View, findNodeHandle} from 'react-native';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isTV, useTVRemote} from '../../lib/tv';
+import FocusGlow from '../tv/FocusGlow';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
 
 interface IconButtonProps {
@@ -135,8 +136,8 @@ const IconButton = React.forwardRef<View, IconButtonProps>(({
             : pressed
               ? colors.surfaceContainerHigh
               : 'transparent',
-        borderColor: isTV && isFocused ? focusBorderColor : 'transparent',
-        borderWidth: isTV ? 2 : 0,
+        borderColor: 'transparent',
+        borderWidth: 0,
         borderRadius: buttonWidth ? buttonSize / 2.8 : touchHeight / 2,
         height: touchHeight,
         justifyContent: 'center',
@@ -150,6 +151,13 @@ const IconButton = React.forwardRef<View, IconButtonProps>(({
         color={resolvedContentColor}
         pointerEvents="none"
       />
+      {isTV && isFocused ? (
+        <FocusGlow
+          color={focusBorderColor}
+          radius={buttonWidth ? buttonSize / 2.8 : touchHeight / 2}
+          bloom={7}
+        />
+      ) : null}
     </Pressable>
   );
 });

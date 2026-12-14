@@ -32,6 +32,7 @@ import {useGlassTabBarGesture} from './useGlassTabBarGesture';
 import {useM3Colors} from '../../theme/M3PaletteContext';
 import {isLightHex} from '../../theme/seeds';
 import useThemeStore from '../../lib/zustand/themeStore';
+import FocusGlow from '../tv/FocusGlow';
 
 export type {GlassTabItem};
 
@@ -290,6 +291,11 @@ export const GlassTabBar = React.memo(function GlassTabBar({
                   {borderRadius: selectionRadius},
                   pressHighlight,
                 ]}
+              />
+              <FocusGlow
+                color={colors.primary}
+                radius={selectionRadius}
+                bloom={6}
               />
             </Animated.View>
             {items.map((item, index) => (

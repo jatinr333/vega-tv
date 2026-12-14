@@ -1,6 +1,7 @@
 import React, {ReactNode, RefObject, useState} from 'react';
-import {Platform, StyleSheet, TouchableHighlight, TouchableHighlightProps} from 'react-native';
+import {Platform, StyleSheet, TouchableHighlight, TouchableHighlightProps, View} from 'react-native';
 import {styles} from './styles';
+import FocusGlow from '../../tv/FocusGlow';
 import {useTVFocusBorderColor} from '../../../lib/tv/useTVFocusBorderColor';
 
 interface ControlProps extends Omit<TouchableHighlightProps, 'children'> {
@@ -35,8 +36,6 @@ export const Control = ({
 
   const focusedStyle = focused && Platform.isTV
     ? {
-        borderColor: focusBorderColor,
-        borderWidth: 2.5,
         borderRadius,
         backgroundColor: 'rgba(255, 255, 255, 0.16)',
         transform: [{scale: 1.18}],
@@ -60,7 +59,12 @@ export const Control = ({
       }}
       style={[styles.control, style, focusedStyle]}
       {...props}>
-      {children}
+      <View style={{alignItems: 'center', justifyContent: 'center'}}>
+        {children}
+        {focused && Platform.isTV ? (
+          <FocusGlow color={focusBorderColor} radius={borderRadius} bloom={8} />
+        ) : null}
+      </View>
     </TouchableHighlight>
   );
 };

@@ -6,6 +6,7 @@ import AppText from '../ui/Text';
 import Button from '../ui/Button';
 import {isTV} from '../../lib/tv/constants';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import FocusGlow from '../tv/FocusGlow';
 import {useFloatingTabBarInset} from '../navigation/FloatingTabBarInsetContext';
 
 interface SearchHistoryProps {
@@ -96,9 +97,12 @@ const HistoryRow = memo(
             backgroundColor: isFocused
               ? colors.surfaceContainerHigh
               : colors.surfaceContainerLow,
-            borderWidth: 2.5,
-            borderColor: isFocused ? focusBorderColor : 'transparent',
+            borderWidth: 1,
+            borderColor: isFocused ? 'transparent' : colors.outlineVariant,
           }}>
+          {isFocused ? (
+            <FocusGlow color={focusBorderColor} radius={20} bloom={7} />
+          ) : null}
           <MaterialCommunityIcons
             name="history"
             size={22}
@@ -163,14 +167,19 @@ const HistoryRow = memo(
               backgroundColor: removeFocused
                 ? colors.surfaceContainerHigh
                 : colors.surfaceContainerLow,
-              borderWidth: 2.5,
-              borderColor: removeFocused ? focusBorderColor : 'transparent',
+              borderWidth: 1,
+              borderColor: removeFocused
+                ? 'transparent'
+                : colors.outlineVariant,
             }}>
             <MaterialCommunityIcons
               name="close"
               size={22}
               color={removeFocused ? colors.primary : colors.onSurfaceVariant}
             />
+            {removeFocused ? (
+              <FocusGlow color={focusBorderColor} radius={24} bloom={7} />
+            ) : null}
           </Pressable>
         )}
       </View>

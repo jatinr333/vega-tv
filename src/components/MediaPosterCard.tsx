@@ -24,6 +24,7 @@ import {
   useTVNavFocusMemory,
 } from '../lib/tv/useTVNavFocusMemory';
 import {TVFocusable} from '../components/tv';
+import FocusGlow from './tv/FocusGlow';
 
 export const parseAspectRatio = (
   ratio?: number | string,
@@ -465,25 +466,30 @@ const MediaPosterCardBase = React.forwardRef<View, MediaPosterCardProps>(
                       />
                     </TVFocusable>
                   )}
-                  {/* Always mounted; opacity animates both ways. Drawn over
-                      the poster, so focus does not resize the card. */}
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      {
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        borderRadius: activeBorderRadius,
-                        borderWidth: 2.5,
-                        borderColor: focusBorderColor,
-                        zIndex: 10,
-                      },
-                      animatedBorderStyle,
-                    ]}
-                  />
+                  {/* Mounted only while focused so idle cards carry no extra
+                      glow views. Drawn over the poster, so focus does not
+                      resize the card. */}
+                  {isFocused ? (
+                    <Animated.View
+                      pointerEvents="none"
+                      style={[
+                        {
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          zIndex: 10,
+                        },
+                        animatedBorderStyle,
+                      ]}>
+                      <FocusGlow
+                        color={focusBorderColor}
+                        radius={activeBorderRadius}
+                        bloom={7}
+                      />
+                    </Animated.View>
+                  ) : null}
                 </View>
                 <AppText
                   role="labelMediumEmphasized"

@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {BackHandler, Pressable, Text, View} from 'react-native';
 import {isTV} from '../lib/tv/constants';
 import {TVFocusGuide} from './tv';
+import FocusGlow from './tv/FocusGlow';
 import {readableOnColor} from '../theme/seeds';
 
 interface AutoNextOverlayProps {
@@ -120,8 +121,8 @@ const OverlayButton = ({
       <View
         style={{
           backgroundColor: primary ? focusColor : 'rgba(255, 255, 255, 0.12)',
-          borderColor: focused ? '#FFFFFF' : 'transparent',
-          borderWidth: 2,
+          borderColor: 'transparent',
+          borderWidth: 0,
           borderRadius: 20,
           paddingVertical: 6,
           paddingHorizontal: 14,
@@ -135,6 +136,9 @@ const OverlayButton = ({
           }}>
           {label}
         </Text>
+        {focused ? (
+          <FocusGlow color={primary ? '#FFFFFF' : focusColor} radius={20} bloom={7} />
+        ) : null}
       </View>
     </Pressable>
   );

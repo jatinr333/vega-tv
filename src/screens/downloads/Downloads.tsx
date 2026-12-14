@@ -370,11 +370,23 @@ const Downloads = () => {
                   paddingLeft: isTV ? 12 : 6,
                   paddingRight: isTV ? 48 : 6,
                 }}>
-                <AppText
-                  role="headlineLargeEmphasized"
-                  className="text-m3-on-background">
-                  Downloads
-                </AppText>
+                <View>
+                  <AppText
+                    role="labelSmallEmphasized"
+                    style={{
+                      color: colors.primary,
+                      letterSpacing: 1.6,
+                      marginBottom: 2,
+                      textTransform: 'uppercase',
+                    }}>
+                    Library
+                  </AppText>
+                  <AppText
+                    role="headlineLargeEmphasized"
+                    className="text-m3-on-background">
+                    Downloads
+                  </AppText>
+                </View>
                 {hasCards ? (
                   <TVFocusable
                     ref={selectButtonRef}

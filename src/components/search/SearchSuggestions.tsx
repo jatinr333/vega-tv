@@ -6,6 +6,7 @@ import AppText from '../ui/Text';
 import type {IMDbSuggestion} from '../../lib/services/imdbSuggestions';
 import {isTV} from '../../lib/tv/constants';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import FocusGlow from '../tv/FocusGlow';
 import {useFloatingTabBarInset} from '../navigation/FloatingTabBarInsetContext';
 
 interface SearchSuggestionsProps {
@@ -80,9 +81,12 @@ const SuggestionItem = memo(
           backgroundColor: isFocused
             ? colors.surfaceContainerHigh
             : colors.surfaceContainerLow,
-          borderWidth: 2.5,
-          borderColor: isFocused ? focusBorderColor : 'transparent',
+          borderWidth: 1,
+          borderColor: isFocused ? 'transparent' : colors.outlineVariant,
         }}>
+        {isFocused ? (
+          <FocusGlow color={focusBorderColor} radius={20} bloom={7} />
+        ) : null}
         <MaterialCommunityIcons
           name={item.type === 'tv' ? 'television' : 'filmstrip'}
           size={22}

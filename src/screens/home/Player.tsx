@@ -91,6 +91,7 @@ import {
 import {usePlayerDarkTheme} from '../../theme/playerTheme';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
 import TVFocusPressable from '../../components/tv/TVFocusPressable';
+import FocusGlow from '../../components/tv/FocusGlow';
 import useContinueWatchingStore from '../../lib/zustand/continueWatchingStore';
 import useLocalVideoStore from '../../lib/zustand/localVideoStore';
 import useDownloadsStore, {
@@ -5259,14 +5260,15 @@ const SkipButton = ({
           alignSelf: 'flex-start',
           backgroundColor:
             !isTV && focused ? focusColor : 'rgba(18, 18, 22, 0.78)',
-          borderColor: focused ? '#FFFFFF' : 'rgba(255, 255, 255, 0.22)',
-          borderWidth: 2,
+          borderColor: 'rgba(255, 255, 255, 0.16)',
+          borderWidth: 1,
           borderRadius: 24,
           paddingVertical: 8,
           paddingHorizontal: 16,
           gap: 6,
           transform: [{scale: isTV ? 1 : focused ? 1.08 : pressed ? 0.95 : 1}],
         }}>
+        {focused ? <FocusGlow color={focusColor} radius={24} bloom={7} /> : null}
         <Text
           numberOfLines={1}
           style={{

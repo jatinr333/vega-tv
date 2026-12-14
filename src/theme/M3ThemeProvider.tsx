@@ -70,18 +70,49 @@ export const M3ThemeProvider = ({children}: {children: React.ReactNode}) => {
 
   const gradientColors = resolvedBackground.gradientColors;
   const renderBackdrop = useCallback(() => {
-    if (!gradientColors) {
-      return null;
-    }
+    const dark = resolvedScheme === 'dark';
     return (
-      <LinearGradient
-        pointerEvents="none"
-        colors={[...gradientColors]}
-        locations={[0, 0.45, 1]}
-        style={StyleSheet.absoluteFill}
-      />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {gradientColors ? (
+          <LinearGradient
+            colors={[...gradientColors]}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        {/* Static aurora bloom: two soft accent fields give the flat surface
+            depth without a per-frame blur or gradient rasterization. */}
+        <View
+          style={[
+            styles.aura,
+            {
+              top: -180,
+              right: -120,
+              backgroundColor: palette.primary,
+              opacity: dark ? 0.1 : 0.07,
+            },
+          ]}
+        />
+        <View
+          style={[
+            styles.aura,
+            {
+              bottom: -220,
+              left: -140,
+              backgroundColor: palette.tertiary,
+              opacity: dark ? 0.08 : 0.05,
+            },
+          ]}
+        />
+        {/* Vignette keeps long lists anchored to the page background. */}
+        <LinearGradient
+          colors={['transparent', palette.background]}
+          locations={[0.55, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
     );
-  }, [gradientColors]);
+  }, [gradientColors, palette.background, palette.primary, palette.tertiary, resolvedScheme]);
 
   const style = useMemo(() => {
     const entries = M3_COLOR_ROLES.map(role => [
@@ -103,3 +134,12 @@ export const M3ThemeProvider = ({children}: {children: React.ReactNode}) => {
 };
 
 export {useM3Colors, useM3HostTheme} from './M3PaletteContext';
+
+const styles = StyleSheet.create({
+  aura: {
+    position: 'absolute',
+    width: 560,
+    height: 560,
+    borderRadius: 280,
+  },
+});

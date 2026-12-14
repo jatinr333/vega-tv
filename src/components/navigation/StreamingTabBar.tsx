@@ -19,6 +19,7 @@ import {isTabRouteOnSubpage, TAB_ROOT_SCREENS} from './FloatingTabBarInsetContex
 import {GlassTabBar, type GlassTabItem} from './GlassTabBar';
 import {isTV} from '../../lib/tv/constants';
 import {useTVFocusBorderColor} from '../../lib/tv/useTVFocusBorderColor';
+import FocusGlow from '../tv/FocusGlow';
 
 const TAB_ICONS: Record<string, AnimatedTabIconName> = {
   HomeStack: 'home',
@@ -104,35 +105,46 @@ const StreamingTabButton = ({
         }}>
         {({focused}) => (
           <>
-            <View
-              pointerEvents="none"
-              style={{
-                alignItems: 'center',
-                backgroundColor: isFocused
-                  ? colors.secondaryContainer
-                  : focused
-                    ? colors.surfaceContainerHighest
-                    : 'transparent',
-                borderColor: focused ? focusBorderColor : 'transparent',
-                borderWidth: 2.5,
-                borderRadius: 16,
-                height: 34,
-                justifyContent: 'center',
-                overflow: 'hidden',
-                width: 58,
-              }}>
-              <AnimatedTabIcon
-                name={icon}
-                active={isFocused || focused}
-                color={
-                  isFocused
-                    ? colors.onSecondaryContainer
+            <View style={{position: 'relative'}}>
+              <View
+                pointerEvents="none"
+                style={{
+                  alignItems: 'center',
+                  backgroundColor: isFocused
+                    ? colors.secondaryContainer
                     : focused
-                      ? colors.onSurface
-                      : colors.onSurfaceVariant
-                }
-                size={24}
-              />
+                      ? colors.surfaceContainerHighest
+                      : 'transparent',
+                  borderColor: isFocused
+                    ? colors.primary
+                    : 'transparent',
+                  borderWidth: isFocused ? 1 : 0,
+                  borderRadius: 18,
+                  height: 38,
+                  justifyContent: 'center',
+                  overflow: 'hidden',
+                  width: 62,
+                }}>
+                <AnimatedTabIcon
+                  name={icon}
+                  active={isFocused || focused}
+                  color={
+                    isFocused
+                      ? colors.onSecondaryContainer
+                      : focused
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant
+                  }
+                  size={24}
+                />
+              </View>
+              {focused ? (
+                <FocusGlow
+                  color={focusBorderColor}
+                  radius={18}
+                  bloom={7}
+                />
+              ) : null}
             </View>
             {showLabels ? (
               <AppText

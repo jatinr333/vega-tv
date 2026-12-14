@@ -18,6 +18,7 @@ import { settingsStorage } from '../lib/storage';
 import { useTVFocusBorderColor } from '../lib/tv/useTVFocusBorderColor';
 import { isTV } from '../lib/tv';
 import { TVFocusable } from './tv';
+import FocusGlow from './tv/FocusGlow';
 import { providerManager } from '../lib/services/ProviderManager';
 import {
   deleteDownloadedFileByBaseName,
@@ -745,21 +746,24 @@ const DownloadComponent = ({
             }}
             className="h-12 w-12 items-center justify-center rounded-xl"
             style={({ pressed, focused }) => ({
-              borderWidth: focused ? 2 : 0,
-              borderColor: focused ? focusBorderColor : 'transparent',
+              borderWidth: 0,
+              borderColor: 'transparent',
               backgroundColor: focused
                 ? colors.surfaceContainerHighest
                 : 'transparent',
               transform: [{ scale: focused ? 1.15 : pressed ? 0.92 : 1 }],
             })}>
-            {serverLoading ? (
-              <LoadingIndicator size={35} color={primary} />
-            ) : (
-              <Octicons
-                name="download"
-                size={24}
-                color={primary}
-              />
+            {({focused}: {focused: boolean}) => (
+              <>
+                {serverLoading ? (
+                  <LoadingIndicator size={35} color={primary} />
+                ) : (
+                  <Octicons name="download" size={24} color={primary} />
+                )}
+                {focused ? (
+                  <FocusGlow color={focusBorderColor} radius={12} bloom={7} />
+                ) : null}
+              </>
             )}
           </Pressable>
         )}

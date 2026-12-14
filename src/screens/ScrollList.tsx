@@ -26,6 +26,7 @@ import {
 } from '../lib/tv/useTVNavFocusMemory';
 import { useFloatingTabBarInset } from '../components/navigation/FloatingTabBarInsetContext';
 import {TVFocusable} from '../components/tv';
+import FocusGlow from '../components/tv/FocusGlow';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'ScrollList'>;
 
@@ -153,9 +154,17 @@ const ScrollListCard = memo(({
           overflow: 'hidden',
           backgroundColor: colors.surfaceContainerHigh,
           // Fixed width so focus does not shrink the poster.
-          borderWidth: isTV ? 3 : 1,
-          borderColor: isFocused ? focusBorderColor : colors.outlineVariant,
+          borderWidth: 1,
+          borderColor: isFocused ? 'transparent' : colors.outlineVariant,
         }}>
+        {isFocused ? (
+          <FocusGlow
+            color={focusBorderColor}
+            radius={activeBorderRadius}
+            bloom={4}
+            style={{zIndex: 20}}
+          />
+        ) : null}
         <Image
           source={{
             uri:
@@ -243,6 +252,7 @@ const ScrollListCard = memo(({
 });
 
 const ScrollList = ({ route }: Props): React.ReactElement => {
+  const colors = useM3Colors();
   const floatingTabBarInset = useFloatingTabBarInset();
   const { width: windowWidth } = useWindowDimensions();
   const navigation =
@@ -465,12 +475,24 @@ const ScrollList = ({ route }: Props): React.ReactElement => {
             label="Back"
             onPress={() => navigation.goBack()}
           />
-          <AppText
-            role="headlineLargeEmphasized"
-            numberOfLines={1}
-            className="flex-1 text-m3-on-background">
-            {route.params.title}
-          </AppText>
+          <View style={{flex: 1}}>
+            <AppText
+              role="labelSmallEmphasized"
+              style={{
+                color: colors.primary,
+                letterSpacing: 1.6,
+                marginBottom: 2,
+                textTransform: 'uppercase',
+              }}>
+              Browse
+            </AppText>
+            <AppText
+              role="headlineLargeEmphasized"
+              numberOfLines={1}
+              className="text-m3-on-background">
+              {route.params.title}
+            </AppText>
+          </View>
         </View>
         <IconButton
           icon={viewType === 1 ? 'view-grid-outline' : 'view-list-outline'}

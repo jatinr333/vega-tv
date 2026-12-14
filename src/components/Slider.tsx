@@ -226,17 +226,34 @@ const Slider = ({
           justifyContent: 'space-between',
           paddingHorizontal: 20,
         }}>
-        <AppText
-          role="titleLargeEmphasized"
+        <View
           style={{
-            color: colors.onBackground,
+            alignItems: 'center',
+            flexDirection: 'row',
             flex: 1,
             marginRight: 12,
             minWidth: 0,
-          }}
-          numberOfLines={1}>
-          {title}
-        </AppText>
+          }}>
+          <View
+            style={{
+              width: 4,
+              height: 22,
+              borderRadius: 2,
+              marginRight: 10,
+              backgroundColor: colors.primary,
+            }}
+          />
+          <AppText
+            role="titleLargeEmphasized"
+            style={{
+              color: colors.onBackground,
+              flex: 1,
+              minWidth: 0,
+            }}
+            numberOfLines={1}>
+            {title}
+          </AppText>
+        </View>
         {filter !== 'recent' && (
           <TVFocusable
             accessibilityRole="button"

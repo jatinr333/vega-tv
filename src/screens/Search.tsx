@@ -365,8 +365,23 @@ const Search = () => {
         {...(!isTV ? {entering: FadeInDown.duration(300)} : {})}
         className="px-4 pt-5">
         <AppText
+          role="labelSmallEmphasized"
+          style={{
+            color: colors.primary,
+            letterSpacing: 1.6,
+            marginBottom: 2,
+            textTransform: 'uppercase',
+          }}>
+          Discover
+        </AppText>
+        <AppText
+          role="headlineLargeEmphasized"
+          className="text-m3-on-background">
+          Search
+        </AppText>
+        <AppText
           role="bodyLarge"
-          style={{color: colors.onSurfaceVariant, marginBottom: 18}}>
+          style={{color: colors.onSurfaceVariant, marginBottom: 18, marginTop: 4}}>
           Search across all providers
         </AppText>
         <View className="flex-row items-center space-x-3 mb-3">

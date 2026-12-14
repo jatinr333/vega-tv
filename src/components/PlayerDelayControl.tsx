@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import React, {useEffect, useRef, useState} from 'react';
 import {Pressable, Text, View} from 'react-native';
+import FocusGlow from './tv/FocusGlow';
 import {useTVFocusBorderColor} from '../lib/tv/useTVFocusBorderColor';
 
 /** Largest delay either way, in milliseconds. */
@@ -99,15 +100,18 @@ const RoundButton = ({
       style={{
         alignItems: 'center',
         backgroundColor: pressed ? palette.buttonPressed : palette.button,
-        borderColor: focused ? focusBorderColor : 'transparent',
+        borderColor: 'transparent',
         borderRadius: 19,
-        borderWidth: 2,
+        borderWidth: 0,
         height: 38,
         justifyContent: 'center',
         opacity: hidden && !focused ? 0 : isDisabled ? 0.35 : 1,
         width: 38,
       }}>
       <MaterialIcons name={icon} size={20} color={palette.text} />
+      {focused ? (
+        <FocusGlow color={focusBorderColor} radius={19} bloom={7} />
+      ) : null}
     </Pressable>
   );
 };
